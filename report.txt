@@ -1,0 +1,73 @@
+968a13d5d3a70706d401ee8e360ec30fc6692fb5 failure 52221361344
+== step-1.log
+
+added 1 package in 449ms
+== step-2.log
+
+> qt-sources-sdk@2.0.0 typecheck
+> tsc --noEmit
+
+== step-3.log
+
+> qt-sources-sdk@2.0.0 check
+> node scripts/plugin-check.mjs examples/radio.qtplugin
+
+demo.radio 1.0.0 1 条线路
+请求域名 music.example.org
+== step-4.log
+
+> qt-sources-sdk@2.0.0 test
+> node --test tests/*.test.mjs
+
+✖ policies are applied before dispatch, including disabled origin, aggregate and late results (7.565764ms)
+✖ priorities and disabled lines honor quality, download, credentials and account invalidation (0.79724ms)
+✔ one match per target, no nested routing, preview and actual attempts agree (2.321251ms)
+✔ cross-platform attempts skip disallowed lines and conflicting recordings (2.620907ms)
+✖ original, quality, strict and custom strategies (0.688145ms)
+✔ single flight, revocation and live status do not share stale audio (4.00141ms)
+✔ aggregates respect priority, data controls and disabled sources (1.308051ms)
+✔ declarative requests only see declared fields, map query and POST, never load code (2.010276ms)
+✔ reject unsupported permissions, malformed manifests, unsafe endpoint templates and object keys (0.460982ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 6
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 66.547411
+
+✖ failing tests:
+
+test at tests/plugin-host.test.mjs:57:1
+✖ policies are applied before dispatch, including disabled origin, aggregate and late results (7.565764ms)
+  TypeError [Error]: helpers.playbackAvailability is not a function
+      at evidence (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/plugin-host.js:552:35)
+      at async file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/plugin-host.js:658:24
+      at async entries.<computed> [as getPlayUrl] (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/plugin-host.js:749:24)
+      at async invoke (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/tests/plugin-host.test.mjs:53:53)
+      at async TestContext.<anonymous> (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/tests/plugin-host.test.mjs:60:15)
+      at async Test.run (node:internal/test_runner/test:1453:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:363:3)
+
+test at tests/plugin-host.test.mjs:71:1
+✖ priorities and disabled lines honor quality, download, credentials and account invalidation (0.79724ms)
+  TypeError [Error]: helpers.playbackAvailability is not a function
+      at evidence (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/plugin-host.js:552:35)
+      at async file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/plugin-host.js:658:24
+      at async entries.<computed> [as getPlayUrl] (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/plugin-host.js:749:24)
+      at async invoke (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/tests/plugin-host.test.mjs:53:53)
+      at async TestContext.<anonymous> (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/tests/plugin-host.test.mjs:74:17)
+      at async Test.run (node:internal/test_runner/test:1453:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1018:7)
+
+test at tests/plugin-host.test.mjs:113:1
+✖ original, quality, strict and custom strategies (0.688145ms)
+  TypeError [Error]: helpers.playbackAvailability is not a function
+      at evidence (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/plugin-host.js:552:35)
+      at async file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/plugin-host.js:658:24
+      at async entries.<computed> [as getPlayUrl] (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/plugin-host.js:749:24)
+      at async invoke (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/tests/plugin-host.test.mjs:53:53)
+      at async TestContext.<anonymous> (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/tests/plugin-host.test.mjs:118:19)
+      at async Test.run (node:internal/test_runner/test:1453:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1018:7)
