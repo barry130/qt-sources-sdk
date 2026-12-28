@@ -1,23 +1,30 @@
-30b4da1deb804caf967a7a362a2a28d9d520de7f failure 52315384602
+51bb4200943649d083060d5f37f0c06aeee39c5c failure 52315784188
 == step-1.log
 npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
 npm warn deprecated crypto-js@4.2.0: Active development of CryptoJS has been discontinued. This library is no longer maintained.
 
-added 62 packages in 927ms
+added 62 packages in 1s
 
 36 packages are looking for funding
   run `npm fund` for details
+node_modules/@esbuild/linux-x64 MIT [ 'README.md', 'bin', 'package.json' ]
+node_modules/boolbase ISC [ 'README.md', 'index.js', 'package.json' ]
 
 > qt-sources-sdk@2.0.0 build:compat
 > node scripts/build-compat.mjs
 
-file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/scripts/build-compat.mjs:27
-    if (!license) throw new Error("Missing license: " + pkg.name);
-                        ^
+Missing license: boolbase
+QuickJS guest 532260 bytes, runtime 1481061 bytes
+file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/dist/compat-runtime.js:2169
+Attempted to suspend at:`);this.suspended=new kA(`(${this.suspendedCount++})`),fx("asyncify.handleSleep: suspending:",this.suspended),B.then(v=>{this.suspended=void 0,fx("asyncify.handleSleep: resolved:",v),r(v)},v=>{fx("asyncify.handleSleep: rejected:",v),con
+                                                                                                                                                                                                                                                                    
 
-Error: Missing license: boolbase
-    at licenses (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/scripts/build-compat.mjs:27:25)
-    at async bundle (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/scripts/build-compat.mjs:39:19)
-    at async file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/scripts/build-compat.mjs:47:81
+Error: 插件初始化失败，请检查语法和依赖
+    at X (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/dist/compat-runtime.js:2169:10062)
+    at B0 (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/dist/compat-runtime.js:2169:10253)
+    at Mr (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/dist/compat-runtime.js:2169:12394)
+    at LA (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/dist/compat-runtime.js:2172:528)
+    at async Object.inspect (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/dist/compat-runtime.js:2172:24565)
+    at async file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/[eval1]:1:85
 
 Node.js v26.15.1
