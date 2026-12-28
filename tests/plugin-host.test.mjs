@@ -251,3 +251,44 @@ test("self-tests verify the installed factory without initializing disabled plug
   await assert.rejects(broken.invoke("pluginCheck", { platform: "wyy" }), /与清单不一致/);
   assert.throws(() => validateManifest({ ...example, platform: "podcast" }), /标识/);
 });
+
+test("route sync exports only public fields and merges local-only entries without changing their positions", async () => {
+  const { invoke, calls } = mock();
+  const privateRef = { platform: "other", lineId: "user:private" };
+  const local = {
+    customLines: [{ id: "user:private", name: "private", kind: "http", qualities: ["128"],
+      request: { url: "https://example.org/api?secret=local" } }],
+    order: ["wyy-nianxin", "user:private", "wyy-bileizhen"],
+    byPurpose: { "play:320": ["user:private", "official:wyy"], "download:secret": ["user:private"] },
+    byQuality: { "320": ["wyy-nianxin"] },
+    disabledData: ["account", "lyric"], noBorrow: ["user:private"],
+    fallback: [privateRef, { platform: "qq", lineId: "qq-tang", url: "private" }],
+    customOrder: [{ platform: "wyy", lineId: "official:wyy", quality: "hires", auth: "private" }],
+    strategy: "quality", hideAggregate: true, allowMatch: false,
+    dataOrder: { cover: ["other", "kw", "qq"], lyric: [] },
+    accessToken: "private",
+  };
+  const routes = { wyy: local, other: { api: "private" }, kw: { strategy: "strict" } };
+  const shared = (await invoke("publicRoutes", { routes })).routes;
+  assert.doesNotMatch(JSON.stringify(shared), /private|user:|secret|other|account|accessToken|request|example|auth/);
+  assert.deepEqual(shared.wyy.order, ["wyy-nianxin", "wyy-bileizhen"]);
+  assert.deepEqual(shared.wyy.byPurpose, { "play:320": ["official:wyy"] });
+  assert.deepEqual(shared.wyy.dataOrder, { cover: ["kw","qq"], lyric: [] });
+  assert.deepEqual(shared.wyy.customOrder, [{ platform:"wyy", lineId:"official:wyy", quality:"hires" }]);
+  assert.deepEqual(shared.wyy.disabledData, ["lyric"]);
+  const incoming = { wyy: { order: ["official:wyy", "wyy-nianxin"], fallback: [],
+    dataOrder: { cover:["qq"] }, disabledData: ["album"], allowMatch: true, customLines: [{id:"untrusted"}] } };
+  const merged = (await invoke("mergePublicRoutes", { routes, incoming })).routes;
+  assert.deepEqual(merged.wyy.order, ["official:wyy", "user:private", "wyy-nianxin"]);
+  assert.deepEqual(merged.wyy.customLines, local.customLines);
+  assert.deepEqual(merged.wyy.disabledData, ["account", "album"]);
+  assert.deepEqual(merged.wyy.fallback, [privateRef]);
+  assert.deepEqual(merged.wyy.dataOrder, { cover: ["other","qq"] });
+  assert.deepEqual(merged.wyy.byPurpose["play:320"], ["user:private"]);
+  assert.deepEqual(merged.wyy.noBorrow, ["user:private"]);
+  assert.deepEqual(merged.other, routes.other);
+  assert.deepEqual(merged.kw, routes.kw);
+  assert.equal(merged.wyy.strategy, undefined);
+  assert.deepEqual(calls, []);
+  assert.deepEqual((await invoke("mergePublicRoutes", { routes, incoming: { wyy: { fallback: [] } } })).routes.wyy.fallback, [privateRef]);
+});

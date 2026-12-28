@@ -188,7 +188,17 @@ export interface PluginCatalog {
   schema: 4;
   hostApiVersion: 2;
   tag?: string;
-  plugins: (PluginManifest & { url: string; size: number; sha256: string })[];
+  revokedVersions?: Record<string, number[]>;
+  plugins: (PluginIdentity & {
+    format: "script" | "http"; permissions: string[]; url: string; size: number; sha256: string;
+    revokedVersions?: number[];
+  })[];
+}
+
+export interface RouteSnapshot {
+  schema: 1;
+  revision: number;
+  routes: Record<string, Omit<PlatformRoutes, "customLines">>;
 }
 
 export interface RuntimePreferences {

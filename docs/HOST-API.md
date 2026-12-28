@@ -24,3 +24,10 @@
 - `routeOptions({platform, quality, purpose})` 返回按实际尝试顺序去重的 `lines: RouteOption[]`，只包含授权且可用于本次操作的线路。
 - `switchCandidates({platform, quality, song, page, size})` 返回 `batches: {source, list: MusicInfo[]}[]`。只搜索允许借用的目标平台，只保留同一录音。
 - 将选项的 `platform`、`lineId` 和可选的 `targetSong` 传入 `preferred`。空线路标识按目标平台可用顺序尝试。显式点选使用 `strict: true`，成功后再按用户选择保存，记忆值重播时自动跳过失效线路。响应的 `resolvedQuality` 表示原平台等价档，`actualQuality` 保留实测档。
+
+### 线路偏好
+
+- `publicRoutes({ routes })` 只返回可移植的官方平台设置。公开 ID 白名单覆盖当前官方线路和音质，未知 ID 留在设备。授权、凭据、HTTP 请求内容、自定义线路、第三方插件、启停、固定、播放记录和单曲选择仅在本地管理。
+- `mergePublicRoutes({ routes, incoming })` 将云端公开设置合并到本机。未随上传提交的平台保留各自设置。保留私有线路在优先队列中的相对次序和账号开关。明确空列表关闭该项，省略字段表示恢复该项默认值。客户端验证合并结果后用本机版本号原子写入。
+- 账号服务 `GET /app/user/plugin-routes` 返回 `{schema: 1, revision, routes}`。同路径 POST 以刚读取的版本覆盖本次选定平台，其他平台保留。并发冲突时重新读取并确认。两端均由用户发起同步。
+- 可信目录的根字段 `revokedVersions` 按插件 ID 列出已撤销的版本号。客户端持久保存并暂停相应插件，固定版本也会收到恢复提示。恢复前再次核对目录、SHA-256、版本、大小和签名。第三方目录无撤销权限。
