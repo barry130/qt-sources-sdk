@@ -4,7 +4,8 @@ import CryptoJS from "crypto-js";
 import qs from "qs";
 import dayjs from "dayjs";
 import he from "he";
-import lodash from "lodash";
+import bigint from "big-integer";
+import * as cheerio from "cheerio/slim";
 import { zlibSync, unzlibSync, gzipSync, gunzipSync, inflateSync, deflateSync } from "fflate";
 
 const send = value => globalThis.__post(JSON.stringify(value));
@@ -60,7 +61,7 @@ function aesEncrypt(data, mode, key, iv) {
   const encrypted = CryptoJS.AES.encrypt(words(data), words(key), options);
   return Buffer.from(encrypted.ciphertext.toString(CryptoJS.enc.Hex), "hex");
 }
-const zip = fn => data => Buffer.from(fn(Buffer.from(data)));
+const zip = fn => async data => Buffer.from(fn(Buffer.from(data)));
 const zlib = { inflate: zip(unzlibSync), deflate: zip(zlibSync), gzip: zip(gzipSync), gunzip: zip(gunzipSync),
   inflateRaw: zip(inflateSync), deflateRaw: zip(deflateSync) };
 const bytes = {
@@ -118,7 +119,15 @@ function axiosClient(defaults = {}) {
   return client;
 }
 const axios = axiosClient();
-const modules = new Map(Object.entries({ axios, qs, "querystring": qs, dayjs, he, lodash, buffer: { Buffer },
+globalThis.fetch = async (url, options = {}) => {
+  const res = await axios({ ...options, url, data: options.body, validateStatus: () => true });
+  const body = typeof res.data === "string" ? res.data : JSON.stringify(res.data);
+  return { ok: res.status >= 200 && res.status < 300, url, status: res.status,
+    headers: { get: key => res.headers[key.toLowerCase()] ?? null },
+    json: async () => JSON.parse(body), text: async () => body,
+    arrayBuffer: async () => Uint8Array.from(Buffer.from(body)).buffer };
+};
+const modules = new Map(Object.entries({ axios, qs, "querystring": qs, dayjs, he, cheerio, "big-integer": bigint, buffer: { Buffer },
   "crypto-js": CryptoJS, zlib }));
 globalThis.require = id => {
   if (modules.has(id)) return modules.get(id);
@@ -150,7 +159,7 @@ globalThis.__prepare = (data, rawScript) => {
       log: noop, toast: noop,
     },
   };
-  globalThis.env = { platform: data.mobile ? "mobile" : "desktop", getUserVariables: () => ({}), appVersion: data.version || "" };
+  globalThis.env = { os: data.os, platform: data.mobile ? "mobile" : "desktop", getUserVariables: () => ({}), appVersion: data.version || "" };
 };
 
 async function execute() {
@@ -168,14 +177,20 @@ async function execute() {
     return result;
   }
   if (method === "inspect") {
-    const names = ["search", "getMediaSource", "getLyric", "getMusicInfo", "getAlbumInfo", "getMusicSheetInfo", "getArtistWorks"];
+    const names = ["search", "getMediaSource", "getLyric", "getMusicInfo", "getAlbumInfo", "getMusicSheetInfo", "getPlaylistInfo", "getArtistWorks", "getTopLists", "getTopListDetail", "getRecommendPlaylistTags", "getRecommendPlaylistsByTag"];
     return { format: "musicfree", name: text(plugin.platform), author: text(plugin.author), version: text(plugin.version),
-      methods: names.filter(key => typeof plugin[key] === "function"), qualitys: plugin.qualitys || plugin.qualities };
+      methods: names.filter(key => typeof plugin[key] === "function"), types: plugin.supportedSearchType, qualitys: plugin.qualitys || plugin.qualities };
   }
-  if (call.format !== "musicfree" || typeof plugin[method] !== "function") throw new Error("method");
-  const res = await plugin[method](...call.args);
-  if (method === "getMediaSource") return { url: typeof res === "string" ? res : res?.url };
-  return res;
+  if (call.format !== "musicfree" || plugin.platform !== call.name) throw new Error("identity");
+  if (method === "getMediaSource") {
+    const [song, quality] = call.args;
+    const res = await plugin.getMediaSource?.(song, quality);
+    const inline = song.source?.[quality] ?? song.qualities?.[quality];
+    const url = (typeof res === "string" ? res : res?.url) || inline?.url || (quality === "low" ? song.url : "");
+    return { url, quality: res?.quality || quality };
+  }
+  if (typeof plugin[method] !== "function") throw new Error("method");
+  return plugin[method](...call.args);
 }
 
 globalThis.__run = () => execute().then(

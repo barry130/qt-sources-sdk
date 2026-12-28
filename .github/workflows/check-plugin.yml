@@ -26,7 +26,8 @@ jobs:
             set -e
             npm install --package-lock-only --ignore-scripts --no-audit --no-fund
             npm ci --ignore-scripts --no-audit --no-fund
-            npm audit --audit-level=high || true
+            npm audit --audit-level=moderate
+node --input-type=module -e "import {buildGuest} from './scripts/build-compat.mjs'; console.log('Guest bytes', (await buildGuest()).outputFiles[0].contents.length)"
             grep -E 'newQuickJSWASMModuleFromVariant|executePendingJobs\(|evalCode\(|setInterruptHandler|setMaxStackSize|setMemoryLimit|hasPendingJob|newRuntime\(' node_modules/quickjs-emscripten-core/dist/index.d.ts | head -26
             ls node_modules/@jitl/quickjs-singlefile-browser-release-sync/dist
           ) 2>&1 | tee "$RUNNER_TEMP/step-1.log"
