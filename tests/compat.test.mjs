@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createCompat } from "../src/compat/runtime.js";
-import { buildGuest } from "../scripts/build-compat.mjs";
+import { buildGuest, bundle } from "../scripts/build-compat.mjs";
+import { runInNewContext } from "node:vm";
 import "../src/plugin-host.js";
 
 const compat = createCompat((await buildGuest()).outputFiles[0].text);
@@ -141,4 +142,15 @@ test("isolated guests get no host APIs and cannot contact private targets or use
   await assert.rejects(compat.inspect("require('node:fs')", 1103));
   await assert.rejects(compat.inspect("for (;;) {}", 1103), /超时/);
   assert.equal((await compat.inspect(script, 1102)).id, meta.id);
+});
+
+test("packaged browser VM works without Node and without browser networking", async () => {
+  const code = await bundle();
+  const context = { atob, btoa, TextEncoder, TextDecoder, setTimeout, clearTimeout, performance, crypto:globalThis.crypto };
+  runInNewContext(code, context);
+  const runtime = context.QuietMusicCompat;
+  const manifest = await runtime.inspect(lx, 1104);
+  assert.equal(manifest.format, "lx");
+  const url = await runtime.play(lx, manifest, manifest.lines[0], song, "128", request, 1104);
+  assert.equal(url, "https://media.example.org/wy/12/128k");
 });
