@@ -1,0 +1,52 @@
+a8812d63e29d0f73b97ace04d6c3dc1949c2e775 success 52306436171
+== step-1.log
+npm warn deprecated crypto-js@4.2.0: Active development of CryptoJS has been discontinued. This library is no longer maintained.
+
+added 35 packages in 715ms
+
+16 packages are looking for funding
+  run `npm fund` for details
+== step-2.log
+
+> qt-sources-sdk@2.0.0 typecheck
+> tsc --noEmit --strict --target ES2020 --lib ES2020,DOM --module ESNext --moduleResolution Bundler --skipLibCheck src/index.ts
+
+== step-3.log
+
+> qt-sources-sdk@2.0.0 check
+> node scripts/plugin-check.mjs examples/radio.qtplugin
+
+demo.radio 1.0.0 1 条线路
+请求域名 music.example.org
+== step-4.log
+
+> qt-sources-sdk@2.0.0 test
+> node --test tests/*.test.mjs
+
+✔ policies are applied before dispatch, including disabled origin, aggregate and late results (4.408946ms)
+✔ signed old and new login lines use native tiers and never claim an alias as extra quality (2.411155ms)
+✔ priorities and disabled lines honor quality, download, credentials and account invalidation (1.547109ms)
+✔ one match per target, no nested routing, preview and actual attempts agree (0.969292ms)
+✔ cross-platform attempts skip disallowed lines and conflicting recordings (1.954398ms)
+✔ original, quality, strict and custom strategies (1.773733ms)
+✔ single flight, revocation and live status do not share stale audio (2.761852ms)
+✔ aggregates respect priority, data controls and disabled sources (1.215286ms)
+✔ declarative requests only see declared fields, map query and POST, never load code (1.749971ms)
+✔ reject unsupported permissions, malformed manifests, unsafe endpoint templates and object keys (0.402195ms)
+✔ manual search and saved track use only the permitted recording and route (0.784181ms)
+✔ unrelated login updates do not invalidate active playback and network failures stay transient (2.395013ms)
+✔ an empty custom list, an omitted list and disabled plugins are distinct (0.735234ms)
+✔ route options deduplicate tiers and saved choices respect exclusions and strict quality (0.828377ms)
+✔ JavaScriptCore without URL keeps HTTPS hosts fixed (2.225334ms)
+✔ self-tests verify the installed factory without initializing disabled plugins (0.443136ms)
+✔ route sync exports only public fields and merges local-only entries without changing their positions (1.08183ms)
+✔ playback and metadata credentials invalidate only their own in-flight work (1.647623ms)
+✔ logout and account changes win over a delayed write even during initial load (0.835364ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 73.51335
