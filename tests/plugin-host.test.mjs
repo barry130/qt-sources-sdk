@@ -18,8 +18,8 @@ function mock(routes = {}, overrides = {}) {
   const runtime = create({
     platform: 1103, routes, plugins: ids.map(id => ({ manifest: {
       platform: id, id: "quietmusic." + id, name: id, short: id, format: "script", versionCode: 1,
-      versionName: "1", apiVersion: 2, permissions: ["network", "account"], auth: {}, systems: [1103],
-      lines: [account, main, secondary], sheetHosts: [id + ".example.org"],
+      versionName: "1", apiVersion: 2, permissions: ["network", "account"], auth: overrides.auth ?? {}, systems: [1103],
+      lines: overrides.manifestLines ?? [account, main, secondary], sheetHosts: [id + ".example.org"],
     } })),
     load: name => ({
       describe: () => ({ lines: overrides.lines || [account, main, secondary] }),
@@ -78,6 +78,24 @@ test("policies are applied before dispatch, including disabled origin, aggregate
   await assert.rejects(play());
   assert.deepEqual((await invoke("searchAll", { sources: [] })).batches, []);
   assert.equal(calls.length, 2);
+});
+
+test("signed old and new login lines use native tiers and never claim an alias as extra quality", async () => {
+  const ids = ["standard", "higher", "exhigh", "lossless", "hires", "jyeffect", "jymaster"];
+  const auth = { officialQualities: ids.map(id => ({ id })), officialAliases: { 128: "standard", 320: "exhigh", flac: "lossless", flac24bit: "hires" } };
+  for (const qualities of [ids, [...ids, ...Object.keys(auth.officialAliases)]]) {
+    const lines = [{ ...account, qualities }, main];
+    const { invoke, play, calls } = mock({ wyy: { fallback: [] } }, { auth, lines, manifestLines: lines });
+    assert.deepEqual((await invoke("sourceRegistry")).sources[0].lines[0].qualities, ids);
+    await invoke("setAuth", { source: "wyy", scope: "play", cookie: "demo" });
+    await play({ quality: "320", strictQuality: true });
+    assert.deepEqual(calls.at(-1), ["wyy", "official:test", "A", "exhigh"]);
+    assert.equal((await invoke("routePreview", { ...args, quality: "exhigh" })).lines[1].quality, "320");
+  }
+  const lines = [{ ...account, qualities: ["flac", "flac24bit"] }];
+  const { invoke } = mock({ wyy: { fallback: [] } }, { auth: { officialQualities: [{ id: "flac" }], officialAliases: { flac24bit: "flac" } }, lines, manifestLines: lines });
+  await invoke("setAuth", { source: "wyy", scope: "play", cookie: "demo" });
+  assert.deepEqual((await invoke("routePreview", { ...args, quality: "flac24bit", strictQuality: true })).lines, []);
 });
 
 test("priorities and disabled lines honor quality, download, credentials and account invalidation", async () => {
