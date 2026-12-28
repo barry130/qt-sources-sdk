@@ -1,7 +1,7 @@
-434641a3361ebd078f01708df713cb7c3dd6a35f success 52224911827
+c9d493483a6905425c00818bcfc8c5fca8e13b55 success 52225679030
 == step-1.log
 
-added 1 package in 357ms
+added 1 package in 601ms
 == step-2.log
 
 > qt-sources-sdk@2.0.0 typecheck
@@ -19,23 +19,25 @@ demo.radio 1.0.0 1 条线路
 > qt-sources-sdk@2.0.0 test
 > node --test tests/*.test.mjs
 
-✔ policies are applied before dispatch, including disabled origin, aggregate and late results (7.575756ms)
-✔ priorities and disabled lines honor quality, download, credentials and account invalidation (2.208968ms)
-✔ one match per target, no nested routing, preview and actual attempts agree (1.055866ms)
-✔ cross-platform attempts skip disallowed lines and conflicting recordings (1.752574ms)
-✔ original, quality, strict and custom strategies (1.493222ms)
-✔ single flight, revocation and live status do not share stale audio (2.602407ms)
-✔ aggregates respect priority, data controls and disabled sources (1.260593ms)
-✔ declarative requests only see declared fields, map query and POST, never load code (1.688147ms)
-✔ reject unsupported permissions, malformed manifests, unsafe endpoint templates and object keys (0.407961ms)
-✔ manual search and saved track use only the permitted recording and route (0.805295ms)
-✔ unrelated login updates do not invalidate active playback and network failures stay transient (1.667441ms)
-✔ an empty custom list, an omitted list and disabled plugins are distinct (1.096714ms)
-ℹ tests 12
+✔ policies are applied before dispatch, including disabled origin, aggregate and late results (6.468941ms)
+✔ priorities and disabled lines honor quality, download, credentials and account invalidation (3.342799ms)
+✔ one match per target, no nested routing, preview and actual attempts agree (1.692839ms)
+✔ cross-platform attempts skip disallowed lines and conflicting recordings (2.966293ms)
+✔ original, quality, strict and custom strategies (2.395765ms)
+✔ single flight, revocation and live status do not share stale audio (5.90741ms)
+✔ aggregates respect priority, data controls and disabled sources (1.854112ms)
+✔ declarative requests only see declared fields, map query and POST, never load code (2.325103ms)
+✔ reject unsupported permissions, malformed manifests, unsafe endpoint templates and object keys (0.603119ms)
+✔ manual search and saved track use only the permitted recording and route (1.247295ms)
+✔ unrelated login updates do not invalidate active playback and network failures stay transient (3.224998ms)
+✔ an empty custom list, an omitted list and disabled plugins are distinct (1.662873ms)
+✔ route options deduplicate tiers and saved choices respect exclusions and strict quality (1.707367ms)
+✔ JavaScriptCore without URL keeps HTTPS hosts fixed (2.895291ms)
+ℹ tests 14
 ℹ suites 0
-ℹ pass 12
+ℹ pass 14
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 63.989793
+ℹ duration_ms 99.989073
