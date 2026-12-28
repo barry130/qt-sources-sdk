@@ -1,0 +1,179 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import "../src/plugin-host.js";
+
+const { create, validateManifest, validateRoute } = globalThis.QuietMusicHost;
+const example = JSON.parse(fs.readFileSync(new URL("../examples/radio.qtplugin", import.meta.url)));
+const song = { id: "A", name: "春天", singer: "林", interval: 210, album: "一", isrc: "CN-X" };
+const args = { ...song, duration: 210, quality: "320", platform: "wyy" };
+const main = { id: "first", name: "A", qualities: ["128", "320"], kind: "native" };
+const secondary = { ...main, id: "second", name: "B" };
+const account = { ...main, kind: "official", id: "official:test", requiresLogin: true };
+const ref = (platform = "qq", lineId = "second") => ({ platform, lineId });
+
+function mock(routes = {}, overrides = {}) {
+  const calls = [];
+  const ids = ["wyy", "qq", "kw", "bili"];
+  const runtime = create({
+    platform: 1103, routes, plugins: ids.map(id => ({ manifest: {
+      platform: id, id: "quietmusic." + id, name: id, short: id, format: "script", versionCode: 1,
+      versionName: "1", apiVersion: 2, permissions: ["network", "account"], auth: {}, systems: [1103],
+      lines: [account, main, secondary], sheetHosts: [id + ".example.org"],
+    } })),
+    load: name => ({
+      create() {
+        const id = name.split(".")[1];
+        return {
+          data: {
+            setSourcePolicy() {}, setAuth(a) { calls.push(["auth", id, a.scope]); }, clearAuth() {},
+            search() {
+              calls.push(["search", id]);
+              return JSON.stringify({ list: [{ ...song, id: "B", ...overrides.hit }] });
+            },
+            latest: () => JSON.stringify({ list: [song, song] }),
+            hotWords: () => JSON.stringify({ list: [id, "shared"] }),
+            lyric: () => JSON.stringify({ lyric: id }),
+            parseSheet: () => JSON.stringify({ platform: id, id: "1" }),
+          },
+          tiers: quality => quality === "320" ? [["320"], ["128"]] : [[quality]],
+          async resolve(lineId, track, quality) {
+            calls.push([id, lineId, track.id, quality]);
+            if (overrides.resolve) return overrides.resolve(id, lineId, track, quality);
+            return "https://media.example.org/" + id;
+          },
+          probe: (_url, _track, quality) => ({
+            ok: true, total: 7000000, audioEvidence: true, durationSec: 210,
+            quality, confirmed: true, ...overrides.probe,
+          }),
+        };
+      },
+    }),
+  });
+  const invoke = async (name, params) => JSON.parse(await runtime.entries[name](params));
+  return { calls, runtime, invoke, play: params => invoke("getPlayUrl", { ...args, ...params }) };
+}
+
+test("policies are applied before dispatch, including disabled origin, aggregate and late results", async () => {
+  const { invoke, calls, play } = mock({ wyy: { fallback: [ref()] } });
+  await invoke("setSourcePolicy", { version: 1, enabled: ["qq"], order: [] });
+  const hit = await play();
+  assert.equal(hit.line.platform, "qq");
+  assert.equal(hit.source, "wyy");
+  assert.equal(hit.line.targetSong.id, "B");
+  assert.deepEqual(calls, [["search", "qq"], ["qq", "second", "B", "320"]]);
+  await invoke("setSourcePolicy", { version: 1, enabled: [], order: [] });
+  await assert.rejects(play());
+  assert.deepEqual((await invoke("searchAll", { sources: [] })).batches, []);
+  assert.equal(calls.length, 2);
+});
+
+test("priorities and disabled lines honor quality, download, credentials and account invalidation", async () => {
+  const { invoke, play, calls } = mock({ wyy: { order: ["second", "official:test"], byQuality: { "128": ["first"] },
+    byPurpose: { download: ["first"] }, noDownload: ["second"] } });
+  assert.equal((await play()).line.id, "second");
+  assert.equal((await play({ purpose: "download" })).line.id, "first");
+  assert.equal((await play({ quality: "128" })).line.id, "first");
+  await invoke("setAuth", { source: "wyy", scope: "meta", cookie: "demo" });
+  await assert.rejects(play({ preferred: { ...ref("wyy", "official:test"), strict: true } }));
+  await invoke("setAuth", { source: "wyy", scope: "play", cookie: "demo" });
+  assert.equal((await play()).line.id, "second");
+  assert.equal((await play({ preferred: { ...ref("wyy", "official:test"), strict: true } })).line.kind, "official");
+  await invoke("clearAuth", { scope: "play" });
+  assert.equal((await play()).line.id, "second");
+  assert.equal(calls.filter(row => row[0] === "auth").length, 2);
+});
+
+test("one match per target, no nested routing, preview and actual attempts agree", async () => {
+  const { play, calls, invoke } = mock({ wyy: { disabled: ["first", "second"], fallback: [ref(), ref("qq", "first")] },
+    qq: { fallback: [ref("kw", "second")] } }, { resolve: () => "" });
+  const plan = await invoke("routePreview", args);
+  assert.equal(calls.length, 0);
+  await assert.rejects(play());
+  assert.equal(calls.filter(row => row[0] === "search").length, 1);
+  assert.deepEqual(calls.slice(1).map(([platform, lineId, , quality]) => ({ platform, lineId, quality })), plan.lines);
+  assert.equal(calls.some(row => row.includes("kw")), false);
+});
+
+test("cross-platform attempts skip disallowed lines and conflicting recordings", async () => {
+  for (const hit of [{ name: "春天 (Live)" }, { singer: "木" }, { isrc: "other" }, { interval: 240 }]) {
+    const { play, calls } = mock({ wyy: { disabled: ["first", "second"], fallback: [ref()] } }, { hit });
+    await assert.rejects(play());
+    assert.deepEqual(calls, [["search", "qq"]]);
+  }
+  for (const qq of [{ noBorrow: ["second"] }, { disabled: ["second"] }, { allowMatch: false }, { disabledData: ["search"] }]) {
+    const { play, calls } = mock({ wyy: { fallback: [ref()] }, qq });
+    await assert.rejects(play({ preferred: { ...ref(), strict: true } }));
+    assert.equal(calls.length, 0);
+  }
+  const { play } = mock({ wyy: { fallback: [ref("bili")] } });
+  await assert.rejects(play({ preferred: { ...ref("bili"), strict: true } }));
+});
+
+test("original, quality, strict and custom strategies", async () => {
+  const resolve = (id, _line, _song, quality) => id === "wyy" && quality === "320" ? "" : "https://media.example.org/clip";
+  for (const [strategy, expected] of [["original", "wyy"], ["quality", "qq"], ["strict", "qq"], ["custom", "qq"]]) {
+    const route = { fallback: [ref()], strategy, customOrder: [ref()] };
+    const { play } = mock({ wyy: route }, { resolve });
+    assert.equal((await play()).line.platform, expected);
+  }
+  await assert.rejects(mock({ wyy: { strategy: "strict", fallback: [] } }, { probe: { quality: "128" } }).play());
+});
+
+test("single flight, revocation and live status do not share stale audio", async () => {
+  let finish;
+  const { invoke, play, calls, runtime } = mock({}, { resolve: () => new Promise(resolve => { finish = resolve; }) });
+  const one = play();
+  const two = invoke("sourceAvailability", { ...args, check: true });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls.length, 1);
+  await invoke("setSourcePolicy", { version: 1, enabled: [], order: [] });
+  finish("https://media.example.org/a");
+  for (const result of await Promise.allSettled([one, two])) assert.equal(result.status, "rejected");
+  assert.equal((await invoke("sourceAvailability", args)).checkedAt, 0);
+  runtime.close();
+  await assert.rejects(invoke("sourceRegistry"));
+});
+
+test("aggregates respect priority, data controls and disabled sources", async () => {
+  const { invoke } = mock({ kw: { hideAggregate: true }, wyy: { dataOrder: { lyric: ["qq", "wyy"] } } });
+  await invoke("setSourcePolicy", { version: 1, enabled: ["wyy", "qq", "kw"], order: ["qq"] });
+  assert.deepEqual((await invoke("allLatest", { limit: 3 })).list.map(song => song.platform), ["qq", "wyy", "qq"]);
+  assert.deepEqual((await invoke("allHotWords", {})).list, ["qq", "shared", "wyy"]);
+  assert.equal((await invoke("lyric", { source: "wyy", song })).dataSource, "qq");
+  assert.equal((await invoke("parseSheet", { text: "https://qq.example.org/1" })).platform, "qq");
+  assert.equal(await invoke("parseSheet", { text: "https://qq.example.org.evil.example/1" }), null);
+});
+
+test("declarative requests only see declared fields, map query and POST, never load code", async () => {
+  const calls = [];
+  const { entries } = create({ platform: 1103, plugins: [{ manifest: example }],
+    load() { throw new Error("unexpected evaluation"); },
+    async request(url, opts) {
+      calls.push([url, opts]);
+      if (url.includes("/search")) return { statusCode: 200, body: { results: [{ key: 42, title: "歌", artist: "a", seconds: 210 }] } };
+      if (url.includes("/play")) return { statusCode: 200, body: { data: { url: "https://media.example.org/audio" } } };
+      return { statusCode: 206, headers: { "content-range": "bytes 0-63/8400000", "content-type": "audio/mpeg" }, body: "ID3" };
+    } });
+  const search = JSON.parse(await entries.search({ source: "radio", keyword: "foo&bar", page: 1, size: 30 }));
+  assert.equal(search.list[0].id, "42");
+  assert.ok(calls[0][0].includes("foo%26bar"));
+  await assert.rejects(entries.setAuth({ source: "radio", scope: "play", cookie: "unused" }));
+  const hit = JSON.parse(await entries.getPlayUrl({ ...args, id: "42", platform: "radio" }));
+  assert.equal(hit.line.lineId, "main");
+  assert.equal(hit.availability.state, "playable");
+  assert.deepEqual(JSON.parse(calls[1][1].body), { song: "42", level: "high" });
+  assert.equal(calls[1][1].redirect, "manual");
+});
+
+test("reject unsupported permissions, malformed manifests, unsafe endpoint templates and object keys", () => {
+  for (const change of [{ id: "quietmusic.radio" }, { platform: "qq" }, { platform: "constructor" },
+    { apiVersion: 1 }, { permissions: ["account"] }, { domains: ["other.example.org"] }, { auth: {} }]) {
+    assert.throws(() => validateManifest({ ...example, ...change }));
+  }
+  for (const request of [{ url: "https://{id}.example.org" }, { url: "http://example.org" },
+    { url: "https://example.org/{cookie}" }, { url: "https://example.org", headers: { Cookie: "x" } },
+    { url: "https://example.org", path: "__proto__.name" }]) {
+    assert.throws(() => validateRoute({ customLines: [{ ...main, kind: "http", id: "user:test", request }] }));
+  }
+});
