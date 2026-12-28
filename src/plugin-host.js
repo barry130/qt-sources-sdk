@@ -443,7 +443,15 @@
 
     function allLines(id) {
       const meta = metadata(id);
-      return [...list(meta?.lines), ...list(route(id).customLines).map(line => ({ ...line, kind: "http", custom: true }))];
+      // Signed v2 manifests can still contain input aliases alongside their native tiers.
+      // Normalize a view only, preserving the signed descriptor for load-time verification.
+      const profile = list(meta?.auth?.officialQualities);
+      const lines = list(meta?.lines).map(line => {
+        if (!line.requiresLogin || !profile.length) return line;
+        const qualities = profile.map(item => item.id).filter(key => line.qualities.includes(key));
+        return { ...line, qualities };
+      });
+      return [...lines, ...list(route(id).customLines).map(line => ({ ...line, kind: "http", custom: true }))];
     }
 
     function registry() {
@@ -606,6 +614,19 @@
       return ordinary.find(key => aliases[key] === quality) || quality;
     };
 
+    function targetQualities(origin, target, line, tier) {
+      const aliases = metadata(target)?.auth?.officialAliases;
+      return distinct(tier.flatMap(key => {
+        const mapped = equivalent(origin, key);
+        const candidates = origin === target ? [key, mapped] : [mapped];
+        if (!line.requiresLogin) return candidates;
+        // A legacy alias can be a downgrade (e.g. 24-bit -> 16-bit). Only accept it
+        // in its actual tier so a strict request never silently falls through.
+        const native = own(aliases, mapped) ? aliases[mapped] : mapped;
+        return [native, ...candidates].filter(id => equivalent(target, id) === mapped);
+      }));
+    }
+
     function rankedLines(id, quality, purpose) {
       const prefs = route(id);
       const lines = allLines(id);
@@ -671,12 +692,8 @@
         if (rank && (prefs.strategy === "strict" || args.strictQuality)) break;
         for (const [position, choice] of choices.entries()) {
           const { line, platform: target } = choice;
-          const ids = distinct(tier.flatMap(key => {
-            const mapped = equivalent(args.platform, key);
-            const alias = metadata(target)?.auth?.officialAliases?.[mapped];
-            return [key, mapped, alias].filter(Boolean);
-          }));
-          if (choice.quality && !ids.includes(choice.quality)) continue;
+          const ids = targetQualities(args.platform, target, line, tier);
+          if (choice.quality && !ids.includes(choice.quality) && !tier.includes(choice.quality)) continue;
           const resolved = ids.find(key => line.qualities.includes(key));
           const key = keyOf(choice) + "/" + resolved;
           if (!resolved || seen.has(key)) continue;
