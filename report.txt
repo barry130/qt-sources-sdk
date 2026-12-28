@@ -1,9 +1,9 @@
-55282cab1cf3e550c35b9a96a745d6f6d472de82 failure 52316708885
+a59b651028d34f95bd99f9ea2a9692eb316175bf success 52319204135
 == step-1.log
 npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
 npm warn deprecated crypto-js@4.2.0: Active development of CryptoJS has been discontinued. This library is no longer maintained.
 
-added 62 packages in 1s
+added 62 packages in 854ms
 
 36 packages are looking for funding
   run `npm fund` for details
@@ -24,49 +24,40 @@ demo.radio 1.0.0 1 条线路
 > qt-sources-sdk@2.0.0 build:compat
 > node scripts/build-compat.mjs
 
-QuickJS guest 532511 bytes, runtime 1481312 bytes
+QuickJS guest 532583 bytes, runtime 1481539 bytes
 found 0 vulnerabilities
 
 > qt-sources-sdk@2.0.0 test
 > node --test tests/*.test.mjs
 
-✔ LX lines extend the matching platform and obey order, guest permissions and switches (765.7187ms)
-✖ MusicFree search, custom fields, lookup, lyrics, legacy playlist and chart reach host routes (235.647065ms)
-✔ sealed CLI output decodes only with its own key and never overwrites a previous delivery (120.076165ms)
-✔ policies are applied before dispatch, including disabled origin, aggregate and late results (6.500557ms)
-✔ signed old and new login lines use native tiers and never claim an alias as extra quality (3.673648ms)
-✔ priorities and disabled lines honor quality, download, credentials and account invalidation (2.465318ms)
-✔ one match per target, no nested routing, preview and actual attempts agree (1.23524ms)
-✔ cross-platform attempts skip disallowed lines and conflicting recordings (2.89993ms)
-✔ original, quality, strict and custom strategies (3.108382ms)
-✔ single flight, revocation and live status do not share stale audio (6.554501ms)
-✔ aggregates respect priority, data controls and disabled sources (2.19923ms)
-✔ declarative requests only see declared fields, map query and POST, never load code (3.325806ms)
-✔ reject unsupported permissions, malformed manifests, unsafe endpoint templates and object keys (0.714619ms)
-✔ manual search and saved track use only the permitted recording and route (2.17332ms)
-✔ unrelated login updates do not invalidate active playback and network failures stay transient (7.036418ms)
-✔ an empty custom list, an omitted list and disabled plugins are distinct (1.645885ms)
-✔ route options deduplicate tiers and saved choices respect exclusions and strict quality (1.793181ms)
-✔ JavaScriptCore without URL keeps HTTPS hosts fixed (4.346892ms)
-✔ self-tests verify the installed factory without initializing disabled plugins (0.998834ms)
-✔ route sync exports only public fields and merges local-only entries without changing their positions (2.635457ms)
-✔ playback and metadata credentials invalidate only their own in-flight work (5.92583ms)
-✔ logout and account changes win over a delayed write even during initial load (1.506147ms)
-ℹ tests 22
+✔ LX lines extend the matching platform and obey order, guest permissions and switches (588.06745ms)
+✔ MusicFree search, custom fields, lookup, lyrics, legacy playlist and chart reach host routes (518.719427ms)
+✔ sealed CLI output decodes only with its own key and never overwrites a previous delivery (77.753406ms)
+✔ isolated guests get no host APIs and cannot contact private targets or use preview as a network proxy (1326.286706ms)
+✔ policies are applied before dispatch, including disabled origin, aggregate and late results (4.819151ms)
+✔ signed old and new login lines use native tiers and never claim an alias as extra quality (2.838443ms)
+✔ priorities and disabled lines honor quality, download, credentials and account invalidation (2.61338ms)
+✔ one match per target, no nested routing, preview and actual attempts agree (1.315527ms)
+✔ cross-platform attempts skip disallowed lines and conflicting recordings (2.817535ms)
+✔ original, quality, strict and custom strategies (2.676547ms)
+✔ single flight, revocation and live status do not share stale audio (3.841229ms)
+✔ aggregates respect priority, data controls and disabled sources (1.532426ms)
+✔ declarative requests only see declared fields, map query and POST, never load code (2.569114ms)
+✔ reject unsupported permissions, malformed manifests, unsafe endpoint templates and object keys (0.565825ms)
+✔ manual search and saved track use only the permitted recording and route (1.524578ms)
+✔ unrelated login updates do not invalidate active playback and network failures stay transient (4.150257ms)
+✔ an empty custom list, an omitted list and disabled plugins are distinct (1.260506ms)
+✔ route options deduplicate tiers and saved choices respect exclusions and strict quality (1.382213ms)
+✔ JavaScriptCore without URL keeps HTTPS hosts fixed (2.679374ms)
+✔ self-tests verify the installed factory without initializing disabled plugins (0.773417ms)
+✔ route sync exports only public fields and merges local-only entries without changing their positions (1.520223ms)
+✔ playback and metadata credentials invalidate only their own in-flight work (2.349122ms)
+✔ logout and account changes win over a delayed write even during initial load (2.695436ms)
+ℹ tests 23
 ℹ suites 0
-ℹ pass 21
-ℹ fail 1
+ℹ pass 23
+ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1299.198474
-
-✖ failing tests:
-
-test at tests/compat.test.mjs:83:1
-✖ MusicFree search, custom fields, lookup, lyrics, legacy playlist and chart reach host routes (235.647065ms)
-  Error: 插件未提供该能力或处理失败
-      at stop (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/compat/sandbox.js:73:24)
-      at step (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/compat/sandbox.js:95:26)
-      at deliver (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/compat/sandbox.js:107:5)
-      at anonymous.then.deliver.error (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/compat/sandbox.js:135:9)
+ℹ duration_ms 2655.781135
