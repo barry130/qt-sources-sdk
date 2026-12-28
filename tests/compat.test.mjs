@@ -28,7 +28,7 @@ const musicfree = [
   "module.exports = { platform:'独立平台', author:'作者', version:'2.3.1', supportedSearchType:['music','playlist'],",
   "async search(query,page,type){",
   "  const r = await axios.get('https://api.example.org/find',{params:{query,page,type},headers:{Cookie:'x', Authorization:'y'}});",
-  "  return { isEnd:true, data:[{id:123,title:$('em').text(),artist:'测试人',duration:210,album:'专辑',extra:r.data.id,headers:{Cookie:'x'}}] };",
+  "  return { isEnd:true, data:[{id:123,title:$('em').text(),artist:'测试人',duration:210,album:'专辑',extra:r.data.id,headers:{Cookie:'x'},nested:{list:[{accessToken:'test',valid:1}]}}] };",
   "}, getMediaSource(song,quality){return {url:'https://media.example.org/'+song.extra+'/'+quality};},",
   "getLyric(song) { return { rawLrc:'time-'+song.id, translation:'translation',romanization:'romanization' }; },",
   "getMusicSheetInfo(playlist) {return {sheetItem:{title:'列表'},isEnd:true,musicList:[{id:'a',title:'音轨',artist:'测试人'}]};},",
@@ -88,7 +88,8 @@ test("MusicFree search, custom fields, lookup, lyrics, legacy playlist and chart
   const track = (await invoke("search", {keyword: "test"})).list[0];
   assert.equal(track.name, "标题");
   assert.equal(track.interval, 210);
-  assert.ok(!track.musicId.includes("Cookie"));
+  assert.doesNotMatch(track.musicId, /Cookie|accessToken/);
+  assert.deepEqual(JSON.parse(track.musicId.slice(4)).nested.list, [{valid:1}]);
   const hit = await invoke("getPlayUrl", { ...track, platform:source, quality:"320" });
   assert.equal(hit.url, "https://media.example.org/234/standard");
   assert.equal((await invoke("lyric", {song:track})).lyric, "time-123");
@@ -120,4 +121,24 @@ test("sealed CLI output decodes only with its own key and never overwrites a pre
   assert.notEqual(seal(duplicate).status, 0);
   await assert.rejects(access(duplicate));
   assert.equal(await readFile(keyFile, "utf8"), key + "\n");
+});
+
+test("isolated guests get no host APIs and cannot contact private targets or use preview as a network proxy", async () => {
+  const script = [
+    "module.exports={platform:'边界', async search(){",
+    "  if(typeof window!=='undefined'||typeof process!=='undefined'||typeof __TAURI_INTERNALS__!=='undefined')throw Error('host');",
+    "  for(const target of ['http://127.0.0.1/', 'https://localhost/', 'https://example.org:1234/', 'file:///data']){",
+    "    try { await fetch(target); } catch { continue; } throw Error('request');",
+    "  }",
+    "  return {data:[{id:'yes',title:'隔离'}]};",
+    "}};",
+  ].join("\n");
+  const meta = await compat.inspect(script, 1106);
+  let requests = 0;
+  const result = await compat.data(script, meta, "search", {keyword:"test"}, () => { requests++; }, 1106);
+  assert.equal(result.list[0].id, "yes");
+  assert.equal(requests, 0);
+  await assert.rejects(compat.inspect("require('node:fs')", 1103));
+  await assert.rejects(compat.inspect("for (;;) {}", 1103), /超时/);
+  assert.equal((await compat.inspect(script, 1102)).id, meta.id);
 });

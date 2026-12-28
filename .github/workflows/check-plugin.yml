@@ -75,6 +75,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git read-tree --empty
           git update-index --add --cacheinfo 100644,"$(git hash-object -w "$RUNNER_TEMP/report.txt")",report.txt
+          git -c core.autocrlf=false add -f -- dist/compat-runtime.js dist/compat-licenses.txt dist/plugin-compat.uts
           ref=refs/heads/ci/results-plugins-next-compat-20261228
           parent=()
           if git ls-remote --exit-code origin "$ref" >/dev/null; then

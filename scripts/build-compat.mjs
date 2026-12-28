@@ -1,4 +1,5 @@
 import { build } from "esbuild";
+import { utsSource } from "./uts-source.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -11,7 +12,13 @@ const config = {
 };
 
 export function buildGuest() {
-  return build({ ...config, entryPoints: ["src/compat/guest.js"], external: ["crypto"] });
+  const adapter = resolve(root, "src/compat/dom-adapter.js");
+  return build({ ...config, entryPoints: ["src/compat/guest.js"], external: ["crypto"], plugins: [{
+    name: "css-select-adapter",
+    setup(builder) {
+      builder.onResolve({ filter: /^domutils$/ }, args => args.importer === adapter ? undefined : { path: adapter });
+    },
+  }] });
 }
 
 async function licenses(inputs) {
@@ -29,7 +36,7 @@ async function licenses(inputs) {
       license = await readFile(resolve(root, "scripts/licenses/boolbase.txt"), "utf8");
     }
     if (!license) throw new Error("Missing license: " + pkg.name);
-    result.push(pkg.name + " " + pkg.version + "\n\n" + license.trim());
+    result.push(pkg.name + " " + pkg.version + "\n\n" + license.replaceAll("\r\n", "\n").replace(/[ \t]+$/gm, "").trim());
   }
   return result.join("\n\n----------------------------------------\n\n") + "\n";
 }
@@ -44,6 +51,7 @@ export async function bundle() {
   const file = resolve(root, "dist/compat-runtime.js");
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, script);
+  await writeFile(resolve(root, "dist/plugin-compat.uts"), utsSource(script, "pluginCompatSource"));
   await writeFile(resolve(root, "dist/compat-licenses.txt"), notices);
   console.log("QuickJS guest", guest.outputFiles[0].contents.length, "bytes, runtime", script.length, "bytes");
 }

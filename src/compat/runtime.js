@@ -79,11 +79,14 @@ function manifest(result, header) {
 
 // Keep only data supplied by the plugin. Never hand the guest an account, a host track
 // object, the selected route or the request that led to the lookup.
-function sourceItem(item) {
+function sourceItem(item, depth = 0) {
+  if (item === null || typeof item !== "object") return item;
+  if (depth >= 6) return undefined;
+  if (Array.isArray(item)) return item.slice(0, 100).map(value => sourceItem(value, depth + 1));
   const result = {};
-  for (const [key, value] of Object.entries(item || {})) {
-    if (/^(?:__proto__|constructor|prototype|cookie|headers|authorization|token|password|musicList|albumList|artistList)$/i.test(key)) continue;
-    result[key] = value;
+  for (const [key, value] of Object.entries(item)) {
+    if (/^(?:__proto__|constructor|prototype|musicList|albumList|artistList)$|cookie|headers?|authorization|token|password|secret/i.test(key)) continue;
+    result[key] = sourceItem(value, depth + 1);
   }
   return result;
 }
@@ -135,7 +138,7 @@ async function musicFreeData(meta, entry, args, call) {
   const method = (current, old) => meta.methods.includes(current) ? current : old;
   const summary = row => collection(row, meta);
   if (entry === "getSourceQualities") return { mode: "platform", qualities: [], aliases: {} };
-  if (Object.hasOwn(searchTypes, entry)) {
+  if (Object.prototype.hasOwnProperty.call(searchTypes, entry)) {
     const result = await call("search", [text(args.keyword, 1024), page, searchTypes[entry]]);
     const data = list(result?.data ?? result);
     return { list: entry === "search" ? songs(data) : data.slice(0, 200).map(summary).filter(row => row.id && row.name),
