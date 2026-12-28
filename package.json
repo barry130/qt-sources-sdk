@@ -7,7 +7,8 @@
   "license": "MIT",
   "types": "src/index.ts",
   "bin": {
-    "qt-plugin-check": "scripts/plugin-check.mjs"
+    "qt-plugin-check": "scripts/plugin-check.mjs",
+    "qt-plugin-encrypt": "scripts/plugin-encrypt.mjs"
   },
   "files": [
     "src",
@@ -19,9 +20,22 @@
     "typecheck": "tsc --noEmit --strict --target ES2020 --lib ES2020,DOM --module ESNext --moduleResolution Bundler --skipLibCheck src/index.ts",
     "test": "node --test tests/*.test.mjs",
     "check": "node scripts/plugin-check.mjs examples/radio.qtplugin",
-    "sync": "node scripts/sync-host.mjs"
+    "sync": "node scripts/sync-host.mjs",
+    "build:compat": "node scripts/build-compat.mjs"
   },
   "devDependencies": {
+    "@jitl/quickjs-singlefile-browser-release-sync": "0.32.0",
+    "@noble/ciphers": "2.5.0",
+    "@noble/hashes": "2.5.1",
+    "buffer": "6.0.3",
+    "crypto-js": "4.2.0",
+    "dayjs": "1.11.23",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "he": "1.2.0",
+    "lodash": "4.18.1",
+    "qs": "6.17.2",
+    "quickjs-emscripten-core": "0.32.0",
     "typescript": "5.8.3"
   }
 }
