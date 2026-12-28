@@ -1,7 +1,7 @@
-f3839bd4afbb4b27bd47a944fde3ab9262e499b5 success 52221593734
+434641a3361ebd078f01708df713cb7c3dd6a35f success 52224911827
 == step-1.log
 
-added 1 package in 643ms
+added 1 package in 357ms
 == step-2.log
 
 > qt-sources-sdk@2.0.0 typecheck
@@ -19,20 +19,23 @@ demo.radio 1.0.0 1 条线路
 > qt-sources-sdk@2.0.0 test
 > node --test tests/*.test.mjs
 
-✔ policies are applied before dispatch, including disabled origin, aggregate and late results (10.817305ms)
-✔ priorities and disabled lines honor quality, download, credentials and account invalidation (3.406087ms)
-✔ one match per target, no nested routing, preview and actual attempts agree (1.586145ms)
-✔ cross-platform attempts skip disallowed lines and conflicting recordings (2.717303ms)
-✔ original, quality, strict and custom strategies (2.324471ms)
-✔ single flight, revocation and live status do not share stale audio (5.916925ms)
-✔ aggregates respect priority, data controls and disabled sources (2.076398ms)
-✔ declarative requests only see declared fields, map query and POST, never load code (3.580821ms)
-✔ reject unsupported permissions, malformed manifests, unsafe endpoint templates and object keys (0.871604ms)
-ℹ tests 9
+✔ policies are applied before dispatch, including disabled origin, aggregate and late results (7.575756ms)
+✔ priorities and disabled lines honor quality, download, credentials and account invalidation (2.208968ms)
+✔ one match per target, no nested routing, preview and actual attempts agree (1.055866ms)
+✔ cross-platform attempts skip disallowed lines and conflicting recordings (1.752574ms)
+✔ original, quality, strict and custom strategies (1.493222ms)
+✔ single flight, revocation and live status do not share stale audio (2.602407ms)
+✔ aggregates respect priority, data controls and disabled sources (1.260593ms)
+✔ declarative requests only see declared fields, map query and POST, never load code (1.688147ms)
+✔ reject unsupported permissions, malformed manifests, unsafe endpoint templates and object keys (0.407961ms)
+✔ manual search and saved track use only the permitted recording and route (0.805295ms)
+✔ unrelated login updates do not invalidate active playback and network failures stay transient (1.667441ms)
+✔ an empty custom list, an omitted list and disabled plugins are distinct (1.096714ms)
+ℹ tests 12
 ℹ suites 0
-ℹ pass 9
+ℹ pass 12
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 95.448909
+ℹ duration_ms 63.989793
