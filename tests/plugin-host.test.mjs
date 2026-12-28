@@ -36,6 +36,10 @@ function mock(routes = {}, overrides = {}) {
             lyric: () => JSON.stringify({ lyric: id }),
             parseSheet: () => JSON.stringify({ platform: id, id: "1" }),
           },
+          playbackAvailability(source, quality, actualSource, measure) {
+            return { state: measure?.verified ? "playable" : "unknown", requestedSource: source, actualSource,
+              checkedAt: Date.now(), expiresAt: Date.now() + 60000, quality, actualQuality: measure?.actualQuality };
+          },
           tiers: quality => quality === "320" ? [["320"], ["128"]] : [[quality]],
           async resolve(lineId, track, quality) {
             calls.push([id, lineId, track.id, quality]);
