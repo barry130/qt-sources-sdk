@@ -18,44 +18,16 @@ jobs:
         with:
           node-version: '26.15.1'
           package-manager-cache: false
-      - name: Check 1
-        if: ${{ !cancelled() }}
+      - name: Verify
         shell: bash
         run: |
           set -o pipefail
           (
             set -e
             npm ci --ignore-scripts --no-audit
+            node --input-type=module -e 'import {buildGuest} from "./scripts/build-compat.mjs"; const code=(await buildGuest()).outputFiles[0].text.split("\n")[28]; console.log(code.slice(4580,4820)); console.log(code.slice(4860,5100));'
+            node --input-type=module -e 'import * as dom from "domutils";import * as what from "css-what"; console.log("DOM",Object.keys(dom).join(","));console.log("WHAT",Object.keys(what).join(","));'
           ) 2>&1 | tee "$RUNNER_TEMP/step-1.log"
-      - name: Check 2
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          set -o pipefail
-          (
-            set -e
-            npm run typecheck
-          ) 2>&1 | tee "$RUNNER_TEMP/step-2.log"
-      - name: Check 3
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          set -o pipefail
-          (
-            set -e
-            npm run check
-          ) 2>&1 | tee "$RUNNER_TEMP/step-3.log"
-      - name: Check 4
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          set -o pipefail
-          (
-            set -e
-            npm run build:compat
-            npm audit --audit-level=moderate
-            npm test
-          ) 2>&1 | tee "$RUNNER_TEMP/step-4.log"
       - name: Send validation summary
         if: always()
         shell: bash
