@@ -25,8 +25,6 @@ jobs:
           (
             set -e
             npm ci --ignore-scripts --no-audit
-            node --input-type=module -e 'import fs from "node:fs";for(const [dir,v] of Object.entries(JSON.parse(fs.readFileSync("package-lock.json")).packages))if(dir && fs.existsSync(dir)&&!fs.readdirSync(dir).some(f=>/^licen/i.test(f)))console.log(dir,v.license,fs.readdirSync(dir).slice(0,8))'
-            sed -i 's/if (!license) throw new Error("Missing license: " + pkg.name);/if (!license) { console.log("Missing license:", pkg.name); continue; }/' scripts/build-compat.mjs
             npm run build:compat
             node --input-type=module -e 'import "./dist/compat-runtime.js";const api=globalThis.QuietMusicCompat;console.log(await api.inspect("module.exports={platform:\"Demo\",version:\"1.2.0\",search(){}}",1103));'
           ) 2>&1 | tee "$RUNNER_TEMP/step-1.log"

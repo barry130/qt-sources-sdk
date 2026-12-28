@@ -15,7 +15,7 @@ export function buildGuest() {
 }
 
 async function licenses(inputs) {
-  const packages = new Set(inputs.map(path => path.match(/^node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0]).filter(Boolean));
+  const packages = new Set(inputs.map(path => path.match(/^(?:node_modules\/(?:@[^/]+\/)?[^/]+\/)*node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0]).filter(Boolean));
   const result = [];
   for (const dir of [...packages].sort()) {
     const pkg = JSON.parse(await readFile(resolve(root, dir, "package.json"), "utf8"));
@@ -23,6 +23,10 @@ async function licenses(inputs) {
     for (const file of ["LICENSE", "LICENSE.md", "LICENSE.txt", "LICENSE-MIT", "LICENSE-MIT.txt", "LICENCE", "License.md"]) {
       try { license = await readFile(resolve(root, dir, file), "utf8"); break; }
       catch (error) { if (error.code !== "ENOENT") throw error; }
+    }
+    if (!license && pkg.name === "boolbase" && pkg.version === "1.0.0") {
+      // The npm tarball omits the ISC license from github.com/fb55/boolbase.
+      license = await readFile(resolve(root, "scripts/licenses/boolbase.txt"), "utf8");
     }
     if (!license) throw new Error("Missing license: " + pkg.name);
     result.push(pkg.name + " " + pkg.version + "\n\n" + license.trim());

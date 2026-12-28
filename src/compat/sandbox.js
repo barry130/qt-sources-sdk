@@ -81,14 +81,14 @@ async function runVM(module, guest, source, input, request) {
       if (code !== undefined) {
         const run = vm.evalCode(code, "plugin.js", { type: "global" });
         if (run.error) {
-          run.error.dispose();
+          console.log("Guest runtime:", code===guest ? "framework" : "fixture", vm.dump(run.error)); run.error.dispose();
           return stop(Date.now() >= slice ? "插件执行超时" : "插件初始化失败，请检查语法和依赖");
         }
         run.value.dispose();
       }
       const jobs = runtime.executePendingJobs(32);
       if (jobs.error) {
-        jobs.error.dispose();
+        console.log("Guest jobs:", vm.dump(jobs.error)); jobs.error.dispose();
         return stop("插件异步处理失败");
       }
       cpu -= Date.now() - start;
