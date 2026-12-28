@@ -99,7 +99,7 @@
 
   function validateManifest(meta) {
     check(record(meta) && meta.apiVersion === 2 && ["script", "http"].includes(meta.format), "仅支持 API 2 平台插件");
-    check(/^[a-z][a-z0-9_-]{0,39}$/.test(meta.platform) && validId(meta.platform) &&
+    check(/^[a-z][a-z0-9_-]{0,31}$/.test(meta.platform) && validId(meta.platform) &&
       meta.platform !== "local" && validId(meta.id) && short(meta.name), "无效的平台或插件标识");
     check(Number.isSafeInteger(meta.versionCode) && meta.versionCode > 0 && short(meta.versionName), "无效的插件版本");
     check(Array.isArray(meta.systems) && meta.systems.length > 0 && meta.systems.every(Number.isSafeInteger), "未声明支持的系统");
@@ -227,6 +227,9 @@
     const routes = options.routes || {};
     let policy = { version: 1, enabled: null, order: [] };
     let epoch = 0;
+    const authRevisions = new Map();
+    const revision = id => authRevisions.get(id) || 0;
+    const capture = ids => ({ epoch, accounts: distinct(ids).map(id => [id, revision(id)]) });
     let disposed = false;
 
     for (const slot of list(options.plugins)) {
@@ -243,9 +246,11 @@
       check(!disposed && allowed(id), "音乐源未安装或已关闭：" + id);
       return metadata(id);
     };
-    const current = token => check(!disposed && token === epoch, "音乐源设置已变化，请重试");
-    const invalidate = () => {
-      epoch++;
+    const current = token => check(!disposed && (typeof token === "number" ? token === epoch :
+      token.epoch === epoch && token.accounts.every(([id, version]) => revision(id) === version)), "音乐源设置已变化，请重试");
+    const invalidate = ids => {
+      if (ids) for (const id of ids) authRevisions.set(id, revision(id) + 1);
+      else epoch++;
       running.clear();
       results.clear();
       statuses.clear();
@@ -288,7 +293,9 @@
       if (entry === "getSourceQualities") return true;
       if (meta.format === "http") return !!meta.data?.[entry];
       if (accountEntries.includes(entry) || feature === "account") return !!meta.auth && meta.permissions.includes("account");
-      return meta.features?.[feature] !== false;
+      // Discovery can be absent while an existing album, chart or playlist remains readable.
+      return ["playlistDetail", "albumDetail", "artistSongs", "chartDetail", "audioProgramDetail"].includes(entry) ||
+        meta.features?.[feature] !== false;
     }
 
     function allLines(id) {
@@ -297,7 +304,8 @@
     }
 
     function registry() {
-      const sources = [...plugins.values()].map(({ manifest: meta, enabled }) => {
+      const sources = [...plugins.values()].filter(slot => slot.enabled !== false &&
+        slot.manifest.systems.includes(platform)).map(({ manifest: meta, enabled }) => {
         const http = meta.format === "http";
         const info = http ? { name: meta.name, short: meta.short || meta.name, color: meta.color,
           latestUsesOffset: false, qualities: distinct(allLines(meta.platform).flatMap(line => line.qualities)) } : meta;
@@ -306,13 +314,16 @@
           if (http) features[name] = !!meta.data?.[name];
           if (list(route(meta.platform).disabledData).includes(name)) features[name] = false;
         }
-        const lines = allLines(meta.platform).map(({ request: unused, ...line }) => line);
+        const lines = allLines(meta.platform).filter(line => !line.systems || line.systems.includes(platform))
+          .map(({ request: unused, ...line }) => line);
+        const qualities = distinct([...list(info.qualities), ...lines.filter(line => !line.requiresLogin).flatMap(line => line.qualities)]);
         const auth = list(route(meta.platform).disabledData).includes("account") ? undefined : info.auth;
-        return { ...info, auth, lines, id: meta.platform, pluginId: meta.id,
+        return { ...info, auth, lines, qualities, id: meta.platform, pluginId: meta.id,
           enabled: enabled !== false && meta.systems.includes(platform), features };
       });
       const all = new Map(qualityOptions.map(item => [item.id, item]));
-      for (const { manifest } of plugins.values()) {
+      for (const { manifest, enabled } of plugins.values()) {
+        if (enabled === false || !manifest.systems.includes(platform)) continue;
         for (const item of list(manifest.qualityOptions)) if (validId(item.id)) all.set(item.id, item);
         for (const line of allLines(manifest.platform)) for (const id of line.qualities) {
           if (!all.has(id) && !line.requiresLogin) all.set(id, { id, name: id });
@@ -324,9 +335,16 @@
     async function data(id, entry, args) {
       const meta = available(id);
       check(canUse(id, entry), "当前平台未启用此数据功能");
-      if (meta.format === "http") return httpData(meta, entry, args, request);
-      const instance = await api(id);
-      return JSON.parse(await instance.data[entry]({ ...args, source: id }));
+      const token = capture([id]);
+      let value;
+      if (meta.format === "http") value = await httpData(meta, entry, args, request);
+      else {
+        const instance = await api(id);
+        current(token);
+        value = JSON.parse(await instance.data[entry]({ ...args, source: id }));
+      }
+      current(token);
+      return value;
     }
 
     async function batches(entry, args) {
@@ -386,8 +404,11 @@
     async function matchingSong(id, original, supplied) {
       const helpers = await tools(id);
       const match = helpers?.match || fallbackMatch;
-      if (supplied && supplied.id && match([supplied], original)) return supplied;
       check(canUse(id, "search") && route(id).allowMatch !== false, "备用平台未启用同曲匹配");
+      if (supplied && supplied.id) {
+        check(match([supplied], original), "未匹配到相同录音");
+        return supplied;
+      }
       const keyword = [original.name, original.singer].filter(Boolean).join(" ");
       check(keyword.trim(), "缺少同曲匹配信息");
       const { list: hits } = await data(id, "search", { keyword, page: 1, size: 20 });
@@ -460,26 +481,29 @@
         ordered().indexOf(a.platform) - ordered().indexOf(b.platform));
       const preferred = args.preferred;
       const original = rankedLines(id, quality, purpose).map(line => ({ platform: id, lineId: line.id }));
-      const all = prefs.strategy === "custom" ? list(prefs.customOrder) : [...original, ...fallback];
-      const priority = preferred?.lineId ? [preferred] : [];
-      const rules = preferred?.strict && priority.length ? priority : [...priority, ...all];
+      const all = prefs.strategy === "custom" && prefs.customOrder != null ?
+        prefs.customOrder : [...original, ...fallback];
+      const priority = preferred?.lineId ? [preferred] :
+        preferred?.platform ? all.filter(item => item.platform === preferred.platform).map(item => ({ ...item, ...preferred })) : [];
+      const rules = preferred?.strict ? priority : [...priority, ...all];
       const selected = [];
       for (const item of rules) {
         const target = item.platform;
         if (!allowed(target)) continue;
         const cross = target !== id;
-        if (cross && (id === "bili" || target === "bili" || route(target).allowMatch === false ||
+        if (cross && (id === "bili" || target === "bili" || route(target).allowMatch === false || !canUse(target, "search") ||
             list(route(target).noBorrow).includes(item.lineId))) continue;
         if (cross && !fallback.some(ref => keyOf(ref) === keyOf(item))) continue;
         const line = rankedLines(target, quality, purpose).find(row => row.id === item.lineId);
-        if (line && (!cross || line.borrow !== false)) selected.push({ ...item, line, cross, manual: item === preferred });
+        if (line && (!cross || line.borrow !== false)) selected.push({ ...item, line, cross, manual: priority.includes(item) });
       }
       return selected;
     }
 
     async function plan(args) {
       const meta = metadata(args.platform);
-      check(meta && meta.systems.includes(platform), "请先安装对应的平台插件");
+      check(meta && plugins.get(args.platform).enabled !== false && meta.systems.includes(platform), "请先安装对应的平台插件");
+      check(!args.purpose || ["play", "download", "preload"].includes(args.purpose), "不支持的播放用途");
       const prefs = route(args.platform);
       const helpers = allowed(args.platform) && meta.format === "script" ? await api(args.platform) : null;
       const quality = string(args.quality) || "128";
@@ -635,7 +659,10 @@
           if (errors.length < 12) errors.push((manifest.short || manifest.name) + " / " + line.name + " · " + msg);
         } finally { cancelled = true; }
       }
-      check(best, errors.join("；") || "请求超时");
+      if (!best) {
+        const transient = !errors.length || errors.every(text => /超时|网络请求失败/.test(text));
+        throw new Error((transient ? "[网络] " : "") + (errors.join("；") || "请求超时"));
+      }
       const availability = await evidence(args, best.output.line.platform, best.measure);
       return { ...best.output, availability };
     }
@@ -643,10 +670,10 @@
     const resultKey = args => JSON.stringify([args.platform, args.id, args.quality, args.purpose || "play", args.preferred,
       args.musicId, args.name, args.singer, args.album, args.version, args.isrc, args.duration, args.durationReliable, args.strictQuality]);
     function playOnce(args) {
-      const token = epoch;
+      const token = capture([args.platform, ...candidates(args).map(item => item.platform)]);
       const key = resultKey(args);
       const cached = results.get(key);
-      if (cached?.availability.expiresAt > Date.now()) return Promise.resolve(cached);
+      if (!args.refresh && cached?.availability.expiresAt > Date.now()) return Promise.resolve(cached);
       if (running.has(key)) return running.get(key);
       const task = play(args, token).then(result => {
         current(token);
@@ -679,7 +706,7 @@
       check(["play", "meta"].includes(args.scope), "登录用途无效");
       const ids = args.source ? [args.source] : [...factories.keys()];
       if (!clear) check(args.source && canUse(args.source, "authUser"), "插件未授权登录");
-      invalidate();
+      invalidate(ids);
       for (const id of ids) {
         if (clear && !factories.has(id)) { if (args.scope === "play") accounts.delete(id); continue; }
         const instance = clear ? await factories.get(id) : await api(id);
@@ -690,7 +717,7 @@
           else accounts.add(id);
         }
       }
-      invalidate();
+      invalidate(ids);
       return { ok: true };
     }
 
@@ -727,6 +754,23 @@
       cover: args => resource("cover", args),
       getPlayUrl: playOnce,
       sourceAvailability: availability,
+      switchCandidates: async args => {
+        const { tasks } = await plan(args);
+        const targets = distinct(tasks.filter(task => task.cross).map(task => task.platform));
+        if (!targets.length) return { batches: [] };
+        const song = args.song;
+        const helpers = await tools(args.platform);
+        const match = helpers?.match || fallbackMatch;
+        const batches = await Promise.all(targets.map(async source => {
+          try {
+            const result = await timeout(data(source, "search", {
+              keyword: [song.name, song.singer].filter(Boolean).join(" "), page: args.page || 1, size: args.size || 10,
+            }), 6000);
+            return { source, list: list(result.list).filter(item => match([item], song)) };
+          } catch { return { source, list: [] }; }
+        }));
+        return { batches };
+      },
       routePreview: async args => ({ lines: (await plan(args)).tasks.map(({ platform, lineId, quality }) => ({ platform, lineId, quality })) }),
       verifyPlayable: async args => {
         const url = media(args.url);

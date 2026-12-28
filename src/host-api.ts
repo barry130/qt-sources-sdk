@@ -15,7 +15,7 @@ export interface QtHost {
   request: RequestBuiltin;
   /** 宿主日志通道；PC 可见，安卓不落盘。插件排障用它，别用 console。 */
   log?: (message: string) => void;
-  /** 宿主平台号：1101 安卓 / 1102 iOS / 1103 Windows / 1104 macOS / 1105 Linux / 1106 HarmonyOS；缺省按安卓处理。 */
+  /** 宿主平台号：1101 安卓 / 1102 iOS / 1103 Windows / 1104 Linux / 1105 macOS / 1106 HarmonyOS；缺省按安卓处理。 */
   platform?: number;
 }
 

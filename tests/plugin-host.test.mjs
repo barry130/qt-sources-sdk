@@ -181,3 +181,34 @@ test("reject unsupported permissions, malformed manifests, unsafe endpoint templ
     assert.throws(() => validateRoute({ customLines: [{ ...main, kind: "http", id: "user:test", request }] }));
   }
 });
+
+test("manual search and saved track use only the permitted recording and route", async () => {
+  const { invoke, calls, play } = mock({ wyy: { fallback: [ref()] } });
+  const result = await invoke("switchCandidates", { ...args, song });
+  assert.deepEqual(result.batches.map(item => item.source), ["qq"]);
+  const targetSong = result.batches[0].list[0];
+  assert.equal((await play({ preferred: { platform: "qq", strict: true, targetSong } })).line.lineId, "second");
+  await assert.rejects(play({ preferred: { ...ref(), strict: true, targetSong: { ...targetSong, singer: "其他人" } } }));
+  await assert.rejects(play({ preferred: { ...ref("kw"), strict: true } }));
+  assert.deepEqual(calls, [["search", "qq"], ["qq", "second", "B", "320"]]);
+});
+
+test("unrelated login updates do not invalidate active playback and network failures stay transient", async () => {
+  let finish;
+  const { play, invoke } = mock({}, { resolve: () => new Promise(resolve => { finish = resolve; }) });
+  const current = play();
+  await new Promise(resolve => setImmediate(resolve));
+  await invoke("setAuth", { source: "kw", scope: "meta", cookie: "demo" });
+  finish("https://media.example.org/a");
+  assert.equal((await current).line.platform, "wyy");
+  const outage = mock({}, { resolve: () => { throw new Error("timeout"); } });
+  await assert.rejects(outage.play(), /\[网络\]/);
+});
+
+test("an empty custom list, an omitted list and disabled plugins are distinct", async () => {
+  assert.equal((await mock({ wyy: { strategy: "custom" } }).play()).line.lineId, "first");
+  await assert.rejects(mock({ wyy: { strategy: "custom", customOrder: [] } }).play());
+  const host = create({ platform: 1103, plugins: [{ manifest: example, enabled: false }] });
+  assert.deepEqual(JSON.parse(await host.entries.sourceRegistry()).sources, []);
+  await assert.rejects(host.entries.getPlayUrl({ ...args, platform: example.platform }));
+});
