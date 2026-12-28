@@ -1,11 +1,11 @@
-44cf8650aab0b60f1410c29e1f95aea090b6e518 success 52251205269
+30c0a2ebd9de7380bdd94ffd44e65a05e3624e9b success 52252241683
 == step-1.log
 
-added 1 package in 453ms
+added 1 package in 417ms
 == step-2.log
 
 > qt-sources-sdk@2.0.0 typecheck
-> tsc --noEmit
+> tsc --noEmit --strict --target ES2020 --lib ES2020,DOM --module ESNext --moduleResolution Bundler --skipLibCheck src/index.ts
 
 == step-3.log
 
@@ -19,28 +19,29 @@ demo.radio 1.0.0 1 条线路
 > qt-sources-sdk@2.0.0 test
 > node --test tests/*.test.mjs
 
-✔ policies are applied before dispatch, including disabled origin, aggregate and late results (5.006424ms)
-✔ priorities and disabled lines honor quality, download, credentials and account invalidation (2.43979ms)
-✔ one match per target, no nested routing, preview and actual attempts agree (1.175507ms)
-✔ cross-platform attempts skip disallowed lines and conflicting recordings (2.202087ms)
-✔ original, quality, strict and custom strategies (2.135354ms)
-✔ single flight, revocation and live status do not share stale audio (2.535055ms)
-✔ aggregates respect priority, data controls and disabled sources (1.196389ms)
-✔ declarative requests only see declared fields, map query and POST, never load code (1.736555ms)
-✔ reject unsupported permissions, malformed manifests, unsafe endpoint templates and object keys (0.50988ms)
-✔ manual search and saved track use only the permitted recording and route (0.913126ms)
-✔ unrelated login updates do not invalidate active playback and network failures stay transient (2.000058ms)
-✔ an empty custom list, an omitted list and disabled plugins are distinct (1.144009ms)
-✔ route options deduplicate tiers and saved choices respect exclusions and strict quality (1.30211ms)
-✔ JavaScriptCore without URL keeps HTTPS hosts fixed (2.53079ms)
-✔ self-tests verify the installed factory without initializing disabled plugins (0.459242ms)
-✔ route sync exports only public fields and merges local-only entries without changing their positions (1.140854ms)
-✔ playback and metadata credentials invalidate only their own in-flight work (1.372969ms)
-ℹ tests 17
+✔ policies are applied before dispatch, including disabled origin, aggregate and late results (4.028026ms)
+✔ priorities and disabled lines honor quality, download, credentials and account invalidation (2.099686ms)
+✔ one match per target, no nested routing, preview and actual attempts agree (1.045947ms)
+✔ cross-platform attempts skip disallowed lines and conflicting recordings (1.867841ms)
+✔ original, quality, strict and custom strategies (1.843995ms)
+✔ single flight, revocation and live status do not share stale audio (2.137882ms)
+✔ aggregates respect priority, data controls and disabled sources (1.029833ms)
+✔ declarative requests only see declared fields, map query and POST, never load code (1.655354ms)
+✔ reject unsupported permissions, malformed manifests, unsafe endpoint templates and object keys (0.395729ms)
+✔ manual search and saved track use only the permitted recording and route (0.900631ms)
+✔ unrelated login updates do not invalidate active playback and network failures stay transient (1.707292ms)
+✔ an empty custom list, an omitted list and disabled plugins are distinct (1.098105ms)
+✔ route options deduplicate tiers and saved choices respect exclusions and strict quality (1.116211ms)
+✔ JavaScriptCore without URL keeps HTTPS hosts fixed (2.286223ms)
+✔ self-tests verify the installed factory without initializing disabled plugins (0.368779ms)
+✔ route sync exports only public fields and merges local-only entries without changing their positions (1.028782ms)
+✔ playback and metadata credentials invalidate only their own in-flight work (1.206046ms)
+✔ logout and account changes win over a delayed write even during initial load (0.821413ms)
+ℹ tests 18
 ℹ suites 0
-ℹ pass 17
+ℹ pass 18
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 78.660305
+ℹ duration_ms 71.077255
