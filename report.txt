@@ -1,4 +1,4 @@
-9cd545b8508916bb007e6253960d0f4be438e871 failure 52318178278
+e8e9e236f16e1e2c9f677200d902b0625590c796 success 52318390570
 == step-1.log
 npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
 npm warn deprecated crypto-js@4.2.0: Active development of CryptoJS has been discontinued. This library is no longer maintained.
@@ -7,78 +7,7 @@ added 62 packages in 1s
 
 36 packages are looking for funding
   run `npm fund` for details
-== step-2.log
-
-> qt-sources-sdk@2.0.0 typecheck
-> tsc --noEmit --strict --target ES2020 --lib ES2020,DOM --module ESNext --moduleResolution Bundler --skipLibCheck src/index.ts
-
-== step-3.log
-
-> qt-sources-sdk@2.0.0 check
-> node scripts/plugin-check.mjs examples/radio.qtplugin
-
-demo.radio 1.0.0 1 条线路
-请求域名 music.example.org
-== step-4.log
-
-> qt-sources-sdk@2.0.0 build:compat
-> node scripts/build-compat.mjs
-
-QuickJS guest 532542 bytes, runtime 1481395 bytes
-found 0 vulnerabilities
-
-> qt-sources-sdk@2.0.0 test
-> node --test tests/*.test.mjs
-
-FIXTUREERR TypeError: not a function     at <anonymous> (plugin.js:29:4715)
-    at every (native)
-    at Ag (plugin.js:29:4697)
-    at Nn (plugin.js:29:5057)
-    at <anonymous> (plugin.js:29:6105)
-    at _a (plugin.js:29:9664)
-    at v1 (plugin.js:29:8873)
-    at Eg (plugin.js:29:10546)
-    at Bg (plugin.js:29:10125)
-    at l (plugin.js:31:1704)
-    at search (plugin.js:6:45)
-
-✔ LX lines extend the matching platform and obey order, guest permissions and switches (551.057954ms)
-✖ MusicFree search, custom fields, lookup, lyrics, legacy playlist and chart reach host routes (174.07456ms)
-✔ sealed CLI output decodes only with its own key and never overwrites a previous delivery (83.198232ms)
-✔ policies are applied before dispatch, including disabled origin, aggregate and late results (4.920212ms)
-✔ signed old and new login lines use native tiers and never claim an alias as extra quality (2.604946ms)
-✔ priorities and disabled lines honor quality, download, credentials and account invalidation (1.89915ms)
-✔ one match per target, no nested routing, preview and actual attempts agree (1.050423ms)
-✔ cross-platform attempts skip disallowed lines and conflicting recordings (2.47725ms)
-✔ original, quality, strict and custom strategies (3.508427ms)
-✔ single flight, revocation and live status do not share stale audio (4.27659ms)
-✔ aggregates respect priority, data controls and disabled sources (1.040754ms)
-✔ declarative requests only see declared fields, map query and POST, never load code (2.678535ms)
-✔ reject unsupported permissions, malformed manifests, unsafe endpoint templates and object keys (0.837228ms)
-✔ manual search and saved track use only the permitted recording and route (1.331656ms)
-✔ unrelated login updates do not invalidate active playback and network failures stay transient (4.113612ms)
-✔ an empty custom list, an omitted list and disabled plugins are distinct (1.410834ms)
-✔ route options deduplicate tiers and saved choices respect exclusions and strict quality (1.460329ms)
-✔ JavaScriptCore without URL keeps HTTPS hosts fixed (3.159659ms)
-✔ self-tests verify the installed factory without initializing disabled plugins (0.856747ms)
-✔ route sync exports only public fields and merges local-only entries without changing their positions (1.944102ms)
-✔ playback and metadata credentials invalidate only their own in-flight work (4.145788ms)
-✔ logout and account changes win over a delayed write even during initial load (1.125762ms)
-ℹ tests 22
-ℹ suites 0
-ℹ pass 21
-ℹ fail 1
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 942.916889
-
-✖ failing tests:
-
-test at tests/compat.test.mjs:83:1
-✖ MusicFree search, custom fields, lookup, lyrics, legacy playlist and chart reach host routes (174.07456ms)
-  Error: 插件未提供该能力或处理失败
-      at stop (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/compat/sandbox.js:73:24)
-      at step (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/compat/sandbox.js:95:26)
-      at deliver (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/compat/sandbox.js:107:5)
-      at anonymous.then.deliver.error (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/compat/sandbox.js:136:9)
+type:"_flexibleDescendant"},fg={type:re.Pseudo,name:"scope",data:null};function Ag(r,{adapter:e},t){let u=!!t?.every(n=>{let i=e.isTag(n)&&e.getParent(n);return n===Ra||i&&e.isTag(i)});for(let n of r){if(!(n.length>0&&Lu(n[0])&&n[0].type!==
+ft(cg);else continue;n.unshift(fg)}}function Nn(r,e,t){var u;r.forEach(qa),t=(u=e.context)!==null&&u!==void 0?u:t;let n=Array.isArray(t),i=t&&(Array.isArray(t)?t:[t]);if(e.relativeSelector!==!1)Ag(r,e,i);else if(r.some(s=>s.length>0&&Lu(s[0
+DOM DocumentPosition,append,appendChild,compareDocumentPosition,existsOne,filter,find,findAll,findOne,getAttributeValue,getChildren,getElementById,getElements,getElementsByClassName,getElementsByTagName,getElementsByTagType,getFeed,getInnerHTML,getName,getOute
+WHAT AttributeAction,IgnoreCaseMode,SelectorType,isTraversal,parse,stringify
