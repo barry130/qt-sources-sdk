@@ -1,0 +1,23 @@
+30b4da1deb804caf967a7a362a2a28d9d520de7f failure 52315384602
+== step-1.log
+npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+npm warn deprecated crypto-js@4.2.0: Active development of CryptoJS has been discontinued. This library is no longer maintained.
+
+added 62 packages in 927ms
+
+36 packages are looking for funding
+  run `npm fund` for details
+
+> qt-sources-sdk@2.0.0 build:compat
+> node scripts/build-compat.mjs
+
+file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/scripts/build-compat.mjs:27
+    if (!license) throw new Error("Missing license: " + pkg.name);
+                        ^
+
+Error: Missing license: boolbase
+    at licenses (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/scripts/build-compat.mjs:27:25)
+    at async bundle (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/scripts/build-compat.mjs:39:19)
+    at async file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/scripts/build-compat.mjs:47:81
+
+Node.js v26.15.1
