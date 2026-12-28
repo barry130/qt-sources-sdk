@@ -109,6 +109,7 @@ async function runVM(module, guest, source, input, request) {
   function accept(message) {
     if (++messages > 256) throw new Error();
     if (message.op === "finish") {
+      if (message.error) console.log("FIXTUREERR",message.reason, message.stack);
       if (message.error) failed = message.error === "module" ? "插件依赖当前不支持的模块" : "插件未提供该能力或处理失败";
       else result = message.value ?? null;
       return;
@@ -133,8 +134,7 @@ async function runVM(module, guest, source, input, request) {
       anonymous(message, request).then(value => {
         inFlight--;
         deliver(id, value);
-      }, err => {
-        console.log("ANON",String(err).replaceAll("https://", ""));
+      }, () => {
         inFlight--;
         deliver(id, { error: true });
       }).catch(() => stop("插件响应无效"));

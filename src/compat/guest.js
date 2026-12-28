@@ -197,5 +197,5 @@ async function execute() {
 
 globalThis.__run = () => execute().then(
   value => send({ op: "finish", value }),
-  () => send({ op: "finish", error: loadError || "failed" }),
+  err => send({ op: "finish", reason: String(err), stack: err?.stack, error: loadError || "failed" }),
 );

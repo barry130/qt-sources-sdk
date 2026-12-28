@@ -40,7 +40,6 @@ const song = { id: "12", name: "音轨", singer: "测试人", interval: 210, mus
 const request = async (url, options) => {
   if (url.startsWith("https://media.example.org/")) return { statusCode: 206,
     headers: { "content-range": "bytes 0-63/8400000", "content-type": "audio/mpeg" }, body: "ID3" };
-  console.log("FIXTURE",new URL(url).pathname+new URL(url).search,Object.keys(options.headers));
   assert.equal(url, "https://api.example.org/find?query=test&page=1&type=music");
   assert.equal(options.headers.cookie, undefined);
   assert.equal(options.headers.authorization, undefined);
