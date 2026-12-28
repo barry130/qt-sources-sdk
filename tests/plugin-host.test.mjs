@@ -31,6 +31,7 @@ function mock(routes = {}, overrides = {}) {
             setSourcePolicy() {}, setAuth(a) { calls.push(["auth", id, a.scope]); }, clearAuth() {},
             search() {
               calls.push(["search", id]);
+              if (overrides.search) return overrides.search(id);
               return JSON.stringify({ list: [{ ...song, id: "B", ...overrides.hit }] });
             },
             latest: () => JSON.stringify({ list: [song, song] }),
@@ -291,4 +292,31 @@ test("route sync exports only public fields and merges local-only entries withou
   assert.equal(merged.wyy.strategy, undefined);
   assert.deepEqual(calls, []);
   assert.deepEqual((await invoke("mergePublicRoutes", { routes, incoming: { wyy: { fallback: [] } } })).routes.wyy.fallback, [privateRef]);
+});
+
+test("playback and metadata credentials invalidate only their own in-flight work", async () => {
+  let resolveSong, resolveAudio;
+  const { invoke, play } = mock({}, {
+    search: () => new Promise(resolve => { resolveSong = resolve; }),
+    resolve: () => new Promise(resolve => { resolveAudio = resolve; }),
+  });
+  const start = () => invoke("search", { source: "wyy", keyword: "demo" });
+  const next = () => new Promise(resolve => setImmediate(resolve));
+  const search = start();
+  await next();
+  await invoke("setAuth", { scope: "play", source: "wyy", cookie: "demo" });
+  resolveSong(JSON.stringify({ list: [song] }));
+  assert.deepEqual((await search).list, [song]);
+
+  const audio = play();
+  await next();
+  await invoke("clearAuth", { scope: "meta", source: "wyy" });
+  resolveAudio("https://media.example.org/audio");
+  assert.equal((await audio).line.platform, "wyy");
+
+  const obsolete = start();
+  await next();
+  await invoke("clearAuth", { scope: "meta", source: "wyy" });
+  resolveSong(JSON.stringify({ list: [song] }));
+  await assert.rejects(obsolete, /已变化/);
 });

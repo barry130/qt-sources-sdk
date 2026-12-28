@@ -339,8 +339,14 @@
     let policy = { version: 1, enabled: null, order: [] };
     let epoch = 0;
     const authRevisions = new Map();
-    const revision = id => authRevisions.get(id) || 0;
-    const capture = ids => ({ epoch, accounts: distinct(ids).map(id => [id, revision(id)]) });
+    const revision = key => authRevisions.get(key) || 0;
+    // A playback permission change must not discard in-flight account metadata, or vice versa.
+    const capture = (ids, scope) => ({
+      epoch, accounts: distinct(ids).map(id => {
+        const key = scope + "/" + id;
+        return [key, revision(key)];
+      }),
+    });
     let disposed = false;
 
     const pluginIds = new Set();
@@ -361,9 +367,14 @@
     };
     const current = token => check(!disposed && (typeof token === "number" ? token === epoch :
       token.epoch === epoch && token.accounts.every(([id, version]) => revision(id) === version)), "音乐源设置已变化，请重试");
-    const invalidate = ids => {
-      if (ids) for (const id of ids) authRevisions.set(id, revision(id) + 1);
-      else epoch++;
+    const invalidate = (ids, scope) => {
+      if (ids) {
+        for (const id of ids) {
+          const key = scope + "/" + id;
+          authRevisions.set(key, revision(key) + 1);
+        }
+        if (scope === "meta") return;
+      } else epoch++;
       running.clear();
       results.clear();
       statuses.clear();
@@ -466,7 +477,7 @@
     async function data(id, entry, args) {
       const meta = available(id);
       check(canUse(id, entry), "当前平台未启用此数据功能");
-      const token = capture([id]);
+      const token = capture([id], "meta");
       let value;
       if (meta.format === "http") value = await httpData(meta, entry, args, request);
       else {
@@ -804,7 +815,7 @@
     const resultKey = args => JSON.stringify([args.platform, args.id, args.quality, args.purpose || "play", args.preferred,
       args.musicId, args.name, args.singer, args.album, args.version, args.isrc, args.duration, args.durationReliable, args.strictQuality, args.ceiling]);
     function playOnce(args) {
-      const token = capture([args.platform, ...candidates(args).map(item => item.platform)]);
+      const token = capture([args.platform, ...candidates(args).map(item => item.platform)], "play");
       const key = resultKey(args);
       const cached = results.get(key);
       if (!args.refresh && cached?.availability.expiresAt > Date.now()) return Promise.resolve(cached);
@@ -840,7 +851,7 @@
       check(["play", "meta"].includes(args.scope), "登录用途无效");
       const ids = args.source ? [args.source] : [...factories.keys()];
       if (!clear) check(args.source && canUse(args.source, "authUser"), "插件未授权登录");
-      invalidate(ids);
+      invalidate(ids, args.scope);
       for (const id of ids) {
         if (clear && !factories.has(id)) { if (args.scope === "play") accounts.delete(id); continue; }
         const instance = clear ? await factories.get(id) : await api(id);
@@ -851,7 +862,7 @@
           else accounts.add(id);
         }
       }
-      invalidate(ids);
+      invalidate(ids, args.scope);
       return { ok: true };
     }
 
