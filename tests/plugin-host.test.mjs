@@ -22,7 +22,9 @@ function mock(routes = {}, overrides = {}) {
       lines: [account, main, secondary], sheetHosts: [id + ".example.org"],
     } })),
     load: name => ({
+      describe: () => ({ lines: overrides.lines || [account, main, secondary] }),
       create() {
+        overrides.created?.(name);
         const id = name.split(".")[1];
         return {
           data: {
@@ -234,4 +236,18 @@ test("JavaScriptCore without URL keeps HTTPS hosts fixed", async () => {
   for (const url of ["https://a@b.org", "https://evil.org:78/", "https://evil.org%2f.example.org/", "https://x.local/"]) {
     assert.throws(() => validateEndpoint({ url }));
   }
+});
+
+test("self-tests verify the installed factory without initializing disabled plugins", async () => {
+  const loaded = [];
+  const { invoke } = mock({ wyy: { disabledData: ["account"] } }, { created: id => loaded.push(id) });
+  await invoke("setSourcePolicy", { version: 1, enabled: ["wyy"], order: [] });
+  assert.deepEqual(await invoke("pluginCheck", { platform: "kw" }), { ok: true, deferred: true });
+  assert.deepEqual(await invoke("pluginCheck", { platform: "wyy" }), { ok: true });
+  await assert.rejects(invoke("setAuth", { scope: "play", source: "wyy", cookie: "test" }), /未授权登录/);
+  await assert.rejects(invoke("authUser", { source: "wyy" }), /未启用/);
+  assert.deepEqual(loaded, ["quietmusic.wyy"]);
+  const broken = mock({}, { lines: [main] });
+  await assert.rejects(broken.invoke("pluginCheck", { platform: "wyy" }), /与清单不一致/);
+  assert.throws(() => validateManifest({ ...example, platform: "podcast" }), /标识/);
 });
