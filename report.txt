@@ -1,9 +1,9 @@
-41e0f8fe7c96df3848215faa34a08127605c9860 failure 52316092217
+ce162933d54169f35395d7c10c5c3cc45adf3294 success 52316382417
 == step-1.log
 npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
 npm warn deprecated crypto-js@4.2.0: Active development of CryptoJS has been discontinued. This library is no longer maintained.
 
-added 62 packages in 1s
+added 62 packages in 895ms
 
 36 packages are looking for funding
   run `npm fund` for details
@@ -11,24 +11,54 @@ added 62 packages in 1s
 > qt-sources-sdk@2.0.0 build:compat
 > node scripts/build-compat.mjs
 
-QuickJS guest 532260 bytes, runtime 1481179 bytes
-Guest runtime: framework {
-  name: 'ReferenceError',
-  message: "'Buffer' is not defined",
-  stack: '    at Dn (plugin.js:25:14779)\n' +
-    '    at <anonymous> (plugin.js:25:15025)\n' +
-    '    at <eval> (plugin.js:31:99400)\n'
+QuickJS guest 532511 bytes, runtime 1481430 bytes
+{
+  format: 'musicfree',
+  id: 'mf.ba76c254ac7dadabc09d',
+  platform: 'mf_ba76c254ac7dadabc09d',
+  name: 'Demo',
+  short: 'Demo',
+  apiVersion: 2,
+  versionCode: 1002000,
+  versionName: '1.2.0',
+  author: '',
+  permissions: [ 'network' ],
+  systems: [ 1101, 1102, 1103, 1104, 1105, 1106 ],
+  notes: [],
+  features: {
+    search: true,
+    lyric: false,
+    cover: true,
+    hotWords: false,
+    latest: false,
+    charts: false,
+    playlists: false,
+    artist: false,
+    album: false
+  },
+  lines: [
+    {
+      id: 'mf:ba76c254ac7dadabc09d',
+      kind: 'musicfree',
+      name: 'MusicFree · Demo',
+      qualities: [Array]
+    }
+  ],
+  latestUsesOffset: false,
+  methods: [ 'search' ],
+  data: {
+    search: true,
+    lyric: false,
+    cover: true,
+    searchPlaylists: false,
+    playlistDetail: false,
+    playlistCategories: false,
+    recommendations: false,
+    searchArtists: false,
+    artistSongs: false,
+    searchAlbums: false,
+    albumDetail: false,
+    charts: false,
+    chartDetail: false
+  }
 }
-file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/dist/compat-runtime.js:2169
-Attempted to suspend at:`);this.suspended=new kA(`(${this.suspendedCount++})`),fx("asyncify.handleSleep: suspending:",this.suspended),B.then(v=>{this.suspended=void 0,fx("asyncify.handleSleep: resolved:",v),r(v)},v=>{fx("asyncify.handleSleep: rejected:",v),con
-                                                                                                                                                                                                                                                                    
-
-Error: 插件初始化失败，请检查语法和依赖
-    at X (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/dist/compat-runtime.js:2169:10062)
-    at B0 (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/dist/compat-runtime.js:2169:10324)
-    at Mr (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/dist/compat-runtime.js:2169:12500)
-    at LA (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/dist/compat-runtime.js:2172:528)
-    at async Object.inspect (file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/dist/compat-runtime.js:2172:24575)
-    at async file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/[eval1]:1:85
-
-Node.js v26.15.1
