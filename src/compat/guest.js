@@ -1,4 +1,5 @@
 // This bundle is evaluated only inside QuickJS. All mutable globals belong to the guest.
+import "./guest-globals.js";
 import { Buffer } from "buffer";
 import CryptoJS from "crypto-js";
 import qs from "qs";
@@ -37,10 +38,8 @@ globalThis.clearTimeout = id => {
   if (pending.delete(id)) send({ op: "cancel", id });
 };
 globalThis.console = { log: noop, info: noop, warn: noop, error: noop, debug: noop, trace: noop, clear: noop };
-globalThis.Buffer = Buffer;
 globalThis.atob = value => Buffer.from(value, "base64").toString("binary");
 globalThis.btoa = value => Buffer.from(value, "binary").toString("base64");
-globalThis.global = globalThis;
 
 function randomBytes(size) {
   if (!Number.isInteger(size) || size < 0 || size > 4096) throw new Error("size");
