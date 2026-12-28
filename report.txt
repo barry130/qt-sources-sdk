@@ -1,0 +1,43 @@
+07c257f83582d69e27a881649c0bd11952cef41d success 52305981126
+== step-1.log
+
+up to date in 1s
+npm warn deprecated crypto-js@4.2.0: Active development of CryptoJS has been discontinued. This library is no longer maintained.
+
+added 35 packages in 867ms
+found 0 vulnerabilities
+    evalCode(code: string, filename?: string): VmCallResult<VmHandle>;
+ * Implement memory and CPU constraints with {@link setInterruptHandler}
+ * (called regularly while the interpreter runs), {@link setMemoryLimit}, and
+ * {@link setMaxStackSize}.
+    hasPendingJob(): boolean;
+    setInterruptHandler(cb: InterruptHandler): void;
+     * See {@link setInterruptHandler}.
+    executePendingJobs(maxJobsToExecute?: number | void): ExecutePendingJobsResult;
+    setMemoryLimit(limitBytes: number): void;
+    setMaxStackSize(stackSize: number): void;
+    setMaxStackSize(stackSize: number): void;
+     * const promiseHandle = context.evalCode(`Promise.resolve(42)`);
+     * {@link QuickJSRuntime#setInterruptHandler}. You can use {@link shouldInterruptAfterDeadline} to
+    evalCode(code: string, filename?: string, 
+    newRuntime(options?: RuntimeOptions): QuickJSRuntime;
+    evalCode(code: string, options?: ModuleEvalOptions): unknown;
+    newRuntime(options?: AsyncRuntimeOptions): QuickJSAsyncRuntime;
+    evalCode(): never;
+ * const quickjs = new newQuickJSWASMModuleFromVariant(
+declare function newQuickJSWASMModuleFromVariant(
+    newRuntime(options?: RuntimeOptions): QuickJSRuntime;
+    evalCode(code: string, options?: ModuleEvalOptions): unknown;
+export { type AsyncFunctionImplementation, type AsyncRuntimeOptions, type ContextEvalOptions, type ContextOptions, type CustomizeVariantOptions, DefaultIntrinsics, type Disposable$1 as Disposable, type DisposableArray, DisposableFail, DisposableResult, Disposa
+chunk-FGV2HSCH.mjs
+chunk-FGV2HSCH.mjs.map
+emscripten-module.browser-XIKQQPVU.mjs
+emscripten-module.browser-XIKQQPVU.mjs.map
+emscripten-module.browser.d.ts
+emscripten-module.browser.mjs
+ffi.d.mts
+ffi.mjs
+ffi.mjs.map
+index.d.mts
+index.mjs
+index.mjs.map
