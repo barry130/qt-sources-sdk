@@ -212,7 +212,7 @@
     bd: ["bd-core"],
     qs: ["qs-molan", "qs-core"],
   };
-  const publicQualities = ["128", 320", flac", flac24bit", standard", higher", exhigh", lossless", hires", jyeffect", jymaster", Q000", AI00"];
+  const publicQualities = ["128", "320", "flac", "flac24bit", "standard", "higher", "exhigh", "lossless", "hires", "jyeffect", "jymaster", "Q000", "AI00"];
   const publicData = distinct(Object.values(capabilities)).filter(id => id !== "account");
   const purposes = ["play", "download", "preload"];
   const orderKeys = {
