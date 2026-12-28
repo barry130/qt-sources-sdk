@@ -1,7 +1,7 @@
-16eda413e0b466e5384683ad84d652384621db7b failure 52246719146
+775fd57cba35cb5f9da2950f0c2f46bf37c1300e success 52246938858
 == step-1.log
 
-added 1 package in 364ms
+added 1 package in 581ms
 == step-2.log
 
 > qt-sources-sdk@2.0.0 typecheck
@@ -12,57 +12,34 @@ added 1 package in 364ms
 > qt-sources-sdk@2.0.0 check
 > node scripts/plugin-check.mjs examples/radio.qtplugin
 
-file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/plugin-host.js:215
-  const publicQualities = ["128", 320", flac", flac24bit", standard", higher", exhigh", lossless", hires", jyeffect", jymaster", Q000", AI00"];
-                                     ^^^^^^^^
-
-SyntaxError: Unexpected string
-    at compileSourceTextModule (node:internal/modules/esm/utils:356:16)
-    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:94:18)
-    at #translate (node:internal/modules/esm/loader:480:20)
-    at afterLoad (node:internal/modules/esm/loader:548:29)
-    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:553:12)
-    at #getOrCreateModuleJobAfterResolve (node:internal/modules/esm/loader:606:36)
-    at afterResolve (node:internal/modules/esm/loader:662:52)
-    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:668:12)
-    at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:328:33)
-    at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17)
-
-Node.js v26.15.1
+demo.radio 1.0.0 1 条线路
+请求域名 music.example.org
 == step-4.log
 
 > qt-sources-sdk@2.0.0 test
 > node --test tests/*.test.mjs
 
-file:///home/runner/work/qt-sources-sdk/qt-sources-sdk/src/plugin-host.js:215
-  const publicQualities = ["128", 320", flac", flac24bit", standard", higher", exhigh", lossless", hires", jyeffect", jymaster", Q000", AI00"];
-                                     ^^^^^^^^
-
-SyntaxError: Unexpected string
-    at compileSourceTextModule (node:internal/modules/esm/utils:356:16)
-    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:94:18)
-    at #translate (node:internal/modules/esm/loader:480:20)
-    at afterLoad (node:internal/modules/esm/loader:548:29)
-    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:553:12)
-    at #getOrCreateModuleJobAfterResolve (node:internal/modules/esm/loader:606:36)
-    at afterResolve (node:internal/modules/esm/loader:662:52)
-    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:668:12)
-    at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:328:33)
-    at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17)
-
-Node.js v26.15.1
-✖ tests/plugin-host.test.mjs (29.051518ms)
-ℹ tests 1
+✔ policies are applied before dispatch, including disabled origin, aggregate and late results (10.55963ms)
+✔ priorities and disabled lines honor quality, download, credentials and account invalidation (3.524969ms)
+✔ one match per target, no nested routing, preview and actual attempts agree (1.730269ms)
+✔ cross-platform attempts skip disallowed lines and conflicting recordings (3.322639ms)
+✔ original, quality, strict and custom strategies (3.793494ms)
+✔ single flight, revocation and live status do not share stale audio (5.919346ms)
+✔ aggregates respect priority, data controls and disabled sources (2.344663ms)
+✔ declarative requests only see declared fields, map query and POST, never load code (3.661055ms)
+✔ reject unsupported permissions, malformed manifests, unsafe endpoint templates and object keys (0.86222ms)
+✔ manual search and saved track use only the permitted recording and route (1.698489ms)
+✔ unrelated login updates do not invalidate active playback and network failures stay transient (3.688678ms)
+✔ an empty custom list, an omitted list and disabled plugins are distinct (2.112257ms)
+✔ route options deduplicate tiers and saved choices respect exclusions and strict quality (2.351276ms)
+✔ JavaScriptCore without URL keeps HTTPS hosts fixed (4.599738ms)
+✔ self-tests verify the installed factory without initializing disabled plugins (0.63883ms)
+✔ route sync exports only public fields and merges local-only entries without changing their positions (1.607409ms)
+ℹ tests 16
 ℹ suites 0
-ℹ pass 0
-ℹ fail 1
+ℹ pass 16
+ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 34.158527
-
-✖ failing tests:
-
-test at tests/plugin-host.test.mjs:1:1
-✖ tests/plugin-host.test.mjs (29.051518ms)
-  'test failed'
+ℹ duration_ms 122.103962
