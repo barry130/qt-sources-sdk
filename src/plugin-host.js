@@ -42,10 +42,22 @@
     return value;
   }
 
+  // JavaScriptCore on mobile has no browser URL class. Native networking also
+  // validates the resolved target.
+  function absoluteUrl(value) {
+    if (typeof URL === "function") return new URL(value);
+    check(!/[\s\\\u0000-\u001f]/.test(value), "地址无效");
+    const parts = /^(https?):\/\/([a-z0-9.-]+)(?::(\d+))?(?:[/?#]|$)/i.exec(value);
+    check(parts && parts[2].split(".").every(label => label && !/^-|-$/.test(label)), "地址无效");
+    const protocol = parts[1].toLowerCase() + ":";
+    const port = parts[3] === (protocol === "https:" ? "443" : "80") ? "" : parts[3] || "";
+    return { protocol, hostname: parts[2].toLowerCase(), port };
+  }
+
   function media(value) {
     if (typeof value !== "string" || value.length > 16384 || /[\r\n\\]/.test(value)) return "";
     try {
-      const url = new URL(value);
+      const url = absoluteUrl(value);
       return /^(http|https):$/.test(url.protocol) && !url.username && !url.password ? value : "";
     } catch { return ""; }
   }
@@ -62,7 +74,7 @@
   function validateEndpoint(rule, domains) {
     check(record(rule) && ["GET", "POST"].includes(rule.method || "GET"), "仅支持 GET 或 POST");
     check(/^https:\/\/[^/?#{}\\@]+(?:[/?]|$)/i.test(rule.url) && !/[\r\n\\#]/.test(rule.url), "请填写固定域名的 HTTPS 地址");
-    const url = new URL(template(rule.url, {}, true));
+    const url = absoluteUrl(template(rule.url, {}, true));
     check(url.protocol === "https:" && !url.username && !url.password && !url.port, "地址只能使用 HTTPS 默认端口");
     check(url.hostname.includes(".") && !/^(?:\d+\.){3}\d+$|(?:^|\.)(?:localhost|local|internal)$/i.test(url.hostname),
       "请使用公网域名");
@@ -155,7 +167,7 @@
   async function httpRequest(rule, args, request, domains) {
     const domain = validateEndpoint(rule, domains);
     const url = template(rule.url, args, true);
-    check(new URL(url).hostname === domain, "请求域名不符");
+    check(absoluteUrl(url).hostname === domain, "请求域名不符");
     const options = { method: rule.method || "GET", timeoutMs: 4500, redirect: "manual" };
     if (rule.body) {
       options.headers = { "Content-Type": "application/json" };
@@ -445,7 +457,7 @@
       let id = args.source;
       if (url) {
         let host;
-        try { host = new URL(url).hostname.toLowerCase(); } catch { return null; }
+        try { host = absoluteUrl(url).hostname.toLowerCase(); } catch { return null; }
         id = ordered().find(key => list(metadata(key).sheetHosts).some(domain => host === domain || host.endsWith("." + domain)));
       } else if (/^(gcid_|collection_)/.test(text)) id = "kg";
       else if (!id) id = /^\d+$/.test(text) ? "wyy" : "kg";
@@ -483,9 +495,9 @@
       const original = rankedLines(id, quality, purpose).map(line => ({ platform: id, lineId: line.id }));
       const all = prefs.strategy === "custom" && prefs.customOrder != null ?
         prefs.customOrder : [...original, ...fallback];
-      const priority = preferred?.lineId ? [preferred] :
-        preferred?.platform ? all.filter(item => item.platform === preferred.platform).map(item => ({ ...item, ...preferred })) : [];
-      const rules = preferred?.strict ? priority : [...priority, ...all];
+      const priority = preferred?.platform ? all.filter(item => item.platform === preferred.platform &&
+        (!preferred.lineId || item.lineId === preferred.lineId)) : [];
+      const rules = preferred?.strict ? priority : [...priority, ...all.filter(item => !priority.includes(item))];
       const selected = [];
       for (const item of rules) {
         const target = item.platform;
@@ -510,10 +522,13 @@
       const index = ordinary.indexOf(quality);
       const tiers = helpers?.tiers(quality) || (index < 0 ? [[quality]] :
         ordinary.slice(0, index + 1).reverse().map(item => [item]));
+      const useCeiling = args.ceiling && !args.preferred && !args.strictQuality && (prefs.strategy || "original") === "original";
+      const start = useCeiling ? Math.max(0, tiers.findIndex(tier => tier.includes(args.ceiling))) : 0;
       const choices = candidates(args);
       const tasks = [];
       const seen = new Set();
       for (const [rank, tier] of tiers.entries()) {
+        if (rank < start) continue;
         if (rank && (prefs.strategy === "strict" || args.strictQuality)) break;
         for (const [position, choice] of choices.entries()) {
           const { line, platform: target } = choice;
@@ -646,7 +661,7 @@
             const hit = { id: cross ? "cross:" + id : line.id, lineId: line.id, name: line.name,
               kind: cross ? "cross" : line.kind || "http", platform: id, targetSong: cross ? song : undefined };
             return { rank: actualRank, confirmed: !!probe.confirmed, measure,
-              output: { url, source, quality, line: hit, referer, officialNote, size: measure.size,
+              output: { url, source, quality, resolvedQuality: tiers[actualRank]?.[0] || task.quality, line: hit, referer, officialNote, size: measure.size,
                 actualQuality, bits: measure.bits, format: probe.format } };
           })(), attemptDeadline - Date.now());
           current(token);
@@ -668,7 +683,7 @@
     }
 
     const resultKey = args => JSON.stringify([args.platform, args.id, args.quality, args.purpose || "play", args.preferred,
-      args.musicId, args.name, args.singer, args.album, args.version, args.isrc, args.duration, args.durationReliable, args.strictQuality]);
+      args.musicId, args.name, args.singer, args.album, args.version, args.isrc, args.duration, args.durationReliable, args.strictQuality, args.ceiling]);
     function playOnce(args) {
       const token = capture([args.platform, ...candidates(args).map(item => item.platform)]);
       const key = resultKey(args);
@@ -770,6 +785,18 @@
           } catch { return { source, list: [] }; }
         }));
         return { batches };
+      },
+      routeOptions: async args => {
+        const lines = [];
+        const seen = new Set();
+        for (const task of (await plan(args)).tasks) {
+          if (seen.has(keyOf(task))) continue;
+          seen.add(keyOf(task));
+          const meta = metadata(task.platform);
+          lines.push({ platform: task.platform, lineId: task.lineId, platformName: meta.short || meta.name,
+            name: task.line.name, quality: task.quality });
+        }
+        return { lines };
       },
       routePreview: async args => ({ lines: (await plan(args)).tasks.map(({ platform, lineId, quality }) => ({ platform, lineId, quality })) }),
       verifyPlayable: async args => {

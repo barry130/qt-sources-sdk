@@ -18,3 +18,9 @@
 ## 生命周期
 
 用户在插件中心选择平台与版本。宿主验证来源、声明和签名，保存版本和上一版指针，按需创建插件。切换、停用、卸载或回退时关闭原宿主，后续请求使用最新配置。签名认证作者身份，官方代码仍以受信任代码运行。文件扫描无法代替运行期权限控制。
+
+### 手动选线
+
+- `routeOptions({platform, quality, purpose})` 返回按实际尝试顺序去重的 `lines: RouteOption[]`，只包含授权且可用于本次操作的线路。
+- `switchCandidates({platform, quality, song, page, size})` 返回 `batches: {source, list: MusicInfo[]}[]`。只搜索允许借用的目标平台，只保留同一录音。
+- 将选项的 `platform`、`lineId` 和可选的 `targetSong` 传入 `preferred`。空线路标识按目标平台可用顺序尝试。显式点选使用 `strict: true`，成功后再按用户选择保存，记忆值重播时自动跳过失效线路。响应的 `resolvedQuality` 表示原平台等价档，`actualQuality` 保留实测档。

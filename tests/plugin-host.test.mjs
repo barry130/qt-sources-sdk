@@ -212,3 +212,26 @@ test("an empty custom list, an omitted list and disabled plugins are distinct", 
   assert.deepEqual(JSON.parse(await host.entries.sourceRegistry()).sources, []);
   await assert.rejects(host.entries.getPlayUrl({ ...args, platform: example.platform }));
 });
+
+test("route options deduplicate tiers and saved choices respect exclusions and strict quality", async () => {
+  const { invoke, play } = mock({ wyy: { fallback: [ref()], disabled: ["second"] } });
+  const menu = await invoke("routeOptions", args);
+  assert.deepEqual(menu.lines.map(item => item.lineId), ["first", "second"]);
+  assert.equal((await play({ ceiling: "128" })).resolvedQuality, "128");
+  assert.equal((await play({ preferred: { ...ref("wyy", "second") } })).line.lineId, "first");
+  const strict = mock({ wyy: { strategy: "strict" } });
+  assert.equal((await strict.play({ ceiling: "128" })).resolvedQuality, "320");
+  const custom = mock({ wyy: { strategy: "custom", customOrder: [] } });
+  await assert.rejects(custom.play({ preferred: ref("wyy", "first") }));
+});
+
+test("JavaScriptCore without URL keeps HTTPS hosts fixed", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const context = {};
+  runInNewContext(fs.readFileSync(new URL("../src/plugin-host.js", import.meta.url), "utf8"), context);
+  const { validateEndpoint } = context.QuietMusicHost;
+  assert.equal(validateEndpoint({ url: "https://Music.example.org/{id}" }), "music.example.org");
+  for (const url of ["https://a@b.org", "https://evil.org:78/", "https://evil.org%2f.example.org/", "https://x.local/"]) {
+    assert.throws(() => validateEndpoint({ url }));
+  }
+});

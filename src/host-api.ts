@@ -44,6 +44,9 @@ export interface QtGetPlayUrlArgs {
   purpose?: PlayPurpose;
   preferred?: PreferredLine;
   strictQuality?: boolean;
+  refresh?: boolean;
+  /** 已知专辑的最高档，仅默认自动策略使用。 */
+  ceiling?: string;
 }
 
 /** 取链命中线路的可选自述；宿主据此在播放页展示「命中线路」。 */
@@ -64,6 +67,7 @@ export interface QtPlayUrlResult {
   url: string;
   source: string;
   quality: string;
+  resolvedQuality?: string;
   line?: QtPlayUrlHitLine | null;
   /** 播放请求所需的 Referer；无则省略。 */
   referer?: string;
@@ -111,6 +115,20 @@ export interface HttpLine extends LineDescriptor {
 export interface LineRef {
   platform: string;
   lineId: string;
+}
+
+export interface RouteOption extends LineRef {
+  platformName: string;
+  name: string;
+  quality: string;
+}
+
+export interface SwitchCandidatesArgs {
+  platform: string;
+  quality: string;
+  song: MusicInfo;
+  page?: number;
+  size?: number;
 }
 
 export interface PreferredLine extends LineRef {
