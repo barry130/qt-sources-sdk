@@ -28,7 +28,12 @@ function mock(routes = {}, overrides = {}) {
         const id = name.split(".")[1];
         return {
           data: {
-            setSourcePolicy() {}, setAuth(a) { calls.push(["auth", id, a.scope]); }, clearAuth() {},
+            setSourcePolicy() {},
+            setAuth(a) {
+              calls.push(["auth", id, a.scope]);
+              return overrides.setAuth?.(a);
+            },
+            clearAuth(a) { return overrides.clearAuth?.(a); },
             search() {
               calls.push(["search", id]);
               if (overrides.search) return overrides.search(id);
@@ -319,4 +324,32 @@ test("playback and metadata credentials invalidate only their own in-flight work
   await invoke("clearAuth", { scope: "meta", source: "wyy" });
   resolveSong(JSON.stringify({ list: [song] }));
   await assert.rejects(obsolete, /已变化/);
+});
+
+test("logout and account changes win over a delayed write even during initial load", async () => {
+  let release, saved;
+  const pending = new Promise(resolve => { release = resolve; });
+  const { invoke, play } = mock({}, {
+    async setAuth(a) {
+      if (a.cookie === "old") await pending;
+      saved = a.cookie;
+    },
+    clearAuth() { saved = undefined; },
+  });
+  const login = cookie => invoke("setAuth", { source: "wyy", scope: "play", cookie });
+  const logout = () => invoke("clearAuth", { scope: "play" });
+  const stale = assert.rejects(login("first"), /已变化/);
+  await Promise.all([stale, logout()]);
+  assert.equal(saved, undefined);
+  const pendingWrite = assert.rejects(login("old"), /已变化/);
+  await new Promise(resolve => setImmediate(resolve));
+  const updated = login("current");
+  const next = play();
+  release();
+  await Promise.all([pendingWrite, updated]);
+  assert.equal(saved, "current");
+  assert.equal((await next).line.kind, "official");
+  await logout();
+  assert.equal(saved, undefined);
+  assert.equal((await play()).line.id, "first");
 });

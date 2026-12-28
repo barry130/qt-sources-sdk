@@ -339,6 +339,7 @@
     let policy = { version: 1, enabled: null, order: [] };
     let epoch = 0;
     const authRevisions = new Map();
+    const authWrites = new Map();
     const revision = key => authRevisions.get(key) || 0;
     // A playback permission change must not discard in-flight account metadata, or vice versa.
     const capture = (ids, scope) => ({
@@ -481,6 +482,9 @@
       let value;
       if (meta.format === "http") value = await httpData(meta, entry, args, request);
       else {
+        const pending = authWrites.get("meta/" + id);
+        if (pending) await pending;
+        current(token);
         const instance = await api(id);
         current(token);
         value = JSON.parse(await instance.data[entry]({ ...args, source: id }));
@@ -647,6 +651,11 @@
       check(meta && plugins.get(args.platform).enabled !== false && meta.systems.includes(platform), "请先安装对应的平台插件");
       check(!args.purpose || ["play", "download", "preload"].includes(args.purpose), "不支持的播放用途");
       const prefs = route(args.platform);
+      // Wait only for the platforms that can participate in this request.
+      if (authWrites.size) {
+        const targets = [args.platform, ...(prefs.fallback ?? defaultRoutes(args.platform)).map(item => item.platform)];
+        await Promise.all(distinct(targets).map(id => authWrites.get("play/" + id)));
+      }
       const helpers = allowed(args.platform) && meta.format === "script" ? await api(args.platform) : null;
       const quality = string(args.quality) || "128";
       const index = ordinary.indexOf(quality);
@@ -847,22 +856,38 @@
       };
     }
 
-    async function changeAuth(args, clear) {
-      check(["play", "meta"].includes(args.scope), "登录用途无效");
-      const ids = args.source ? [args.source] : [...factories.keys()];
-      if (!clear) check(args.source && canUse(args.source, "authUser"), "插件未授权登录");
-      invalidate(ids, args.scope);
-      for (const id of ids) {
-        if (clear && !factories.has(id)) { if (args.scope === "play") accounts.delete(id); continue; }
+    // Serialize each scope independently. A delayed factory or setter must never restore
+    // an older credential after logout or after switching to a different account.
+    function writeAuth(id, args, clear) {
+      const key = args.scope + "/" + id;
+      if (args.scope === "play") accounts.delete(id);
+      const previous = authWrites.get(key);
+      if (clear && !previous && !factories.has(id)) return;
+      const version = revision(key);
+      const active = () => check(!disposed && version === revision(key), "音乐源设置已变化，请重试");
+      const task = (async () => {
+        if (previous) await previous.catch(() => {});
+        active();
         const instance = clear ? await factories.get(id) : await api(id);
+        if (!instance) return;
+        active();
         if (clear) await instance.data.clearAuth({ scope: args.scope, source: id });
         else await instance.data.setAuth({ ...args, source: id });
-        if (args.scope === "play") {
-          if (clear || !args.cookie) accounts.delete(id);
-          else accounts.add(id);
-        }
-      }
+        active();
+        if (!clear && args.scope === "play" && args.cookie && allowed(id)) accounts.add(id);
+      })().finally(() => {
+        if (authWrites.get(key) === task) authWrites.delete(key);
+      });
+      authWrites.set(key, task);
+      return task;
+    }
+
+    async function changeAuth(args, clear) {
+      check(["play", "meta"].includes(args.scope), "登录用途无效");
+      const ids = args.source ? [args.source] : [...plugins.keys()];
+      if (!clear) check(args.source && canUse(args.source, "authUser"), "插件未授权登录");
       invalidate(ids, args.scope);
+      await Promise.all(ids.map(id => writeAuth(id, args, clear)));
       return { ok: true };
     }
 
@@ -878,7 +903,12 @@
       const changes = [];
       for (const [id, promise] of factories) {
         changes.push(promise.then(instance => instance.data.setSourcePolicy(policy), () => {}));
-        if (!allowed(id)) { factories.delete(id); accounts.delete(id); }
+        if (!allowed(id)) {
+          invalidate([id], "play");
+          invalidate([id], "meta");
+          factories.delete(id);
+          accounts.delete(id);
+        }
       }
       await Promise.all(changes);
       return { ok: true, version: 1, enabled: ordered(), playSupported: true };
