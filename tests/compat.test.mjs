@@ -115,6 +115,23 @@ test("sealed CLI output decodes only with its own key and never overwrites a pre
   const file = await readFile(output, "utf8");
   assert.ok(file.startsWith("QTENC1.") && !file.includes(key) && !result.stdout.includes(key));
   assert.equal(compat.openSealed(file, key), lx);
+
+  const checker = fileURLToPath(new URL("../scripts/plugin-check.mjs", import.meta.url));
+  const check = (...args) => spawnSync(process.execPath, [checker, ...args], { encoding: "utf8" });
+  const clearCheck = check(path);
+  assert.equal(clearCheck.status, 0, clearCheck.stderr);
+  assert.match(clearCheck.stdout, /^lx /);
+  assert.notEqual(check(output).status, 0);
+  const sealedCheck = check(output, "--key-file", keyFile);
+  assert.equal(sealedCheck.status, 0, sealedCheck.stderr);
+  assert.equal(sealedCheck.stdout, clearCheck.stdout);
+  assert.ok(!sealedCheck.stdout.includes(key));
+
+  const mf = join(dir, "musicfree.js");
+  await writeFile(mf, musicfree);
+  const mfCheck = check(mf);
+  assert.equal(mfCheck.status, 0, mfCheck.stderr);
+  assert.match(mfCheck.stdout, /^musicfree /);
   assert.throws(() => compat.openSealed(file, "qt1_" + "A".repeat(43)));
   const modified = file.slice(0, 10) + (file[10] === "A" ? "B" : "A") + file.slice(11);
   assert.throws(() => compat.openSealed(modified, key));
