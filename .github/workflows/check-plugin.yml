@@ -1,86 +1,61 @@
-name: Validate plugins
+name: Check MusicFree subscription metadata
 on:
   push:
-    branches: [ci/plugins-next-compat-20261228]
+    branches: [ci/musicfree-sub-20261229]
 permissions:
-  contents: write
+  contents: read
 jobs:
-  validate:
+  inspect:
     runs-on: ubuntu-24.04
-    timeout-minutes: 28
-    env:
-      QT_SKIP_SIGN: '1'
-      QT_NET_TESTS: '0'
-      NO_COLOR: '1'
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '26.15.1'
           package-manager-cache: false
-      - name: Check 1
-        if: ${{ !cancelled() }}
-        shell: bash
+      - run: npm ci --ignore-scripts --no-audit
+      - name: Read metadata inside the existing isolated guest without a request handler
         run: |
-          set -o pipefail
-          (
-            set -e
-            npm ci --ignore-scripts --no-audit
-          ) 2>&1 | tee "$RUNNER_TEMP/step-1.log"
-      - name: Check 2
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          set -o pipefail
-          (
-            set -e
-            npm run typecheck
-          ) 2>&1 | tee "$RUNNER_TEMP/step-2.log"
-      - name: Check 3
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          set -o pipefail
-          (
-            set -e
-            npm run check
-          ) 2>&1 | tee "$RUNNER_TEMP/step-3.log"
-      - name: Check 4
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          set -o pipefail
-          (
-            set -e
-            npm run build:compat
-            npm audit --audit-level=moderate
-            npm test
-          ) 2>&1 | tee "$RUNNER_TEMP/step-4.log"
-      - name: Send validation summary
-        if: always()
-        shell: bash
-        env:
-          QA_RESULT: ${{ job.status }}
-        run: |
-          set -eu
-          echo "$GITHUB_SHA $QA_RESULT $GITHUB_RUN_ID" > "$RUNNER_TEMP/report.txt"
-          for step in "$RUNNER_TEMP"/step-*.log; do
-            if [ -f "$step" ]; then
-              echo "== $(basename "$step")" >> "$RUNNER_TEMP/report.txt"
-              sed -E 's/\x1b\[[0-9;]*m//g' "$step" | grep -viE '(^|[^a-z])(cookie|token|privatekey|authorization|secret|signing.key|bearer)[ :=]|https?://' | cut -c1-260 | tail -150 >> "$RUNNER_TEMP/report.txt" || true
-            fi
-          done
-          export GIT_INDEX_FILE="$RUNNER_TEMP/results.index"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git read-tree --empty
-          git update-index --add --cacheinfo 100644,"$(git hash-object -w "$RUNNER_TEMP/report.txt")",report.txt
-          git -c core.autocrlf=false add -f -- dist/compat-runtime.js dist/compat-licenses.txt dist/plugin-compat.uts
-          ref=refs/heads/ci/results-plugins-next-compat-20261228
-          parent=()
-          if git ls-remote --exit-code origin "$ref" >/dev/null; then
-            git fetch --no-tags origin "$ref"
-            parent=(-p FETCH_HEAD)
-          fi
-          report=$(git commit-tree "$(git write-tree)" "${parent[@]}" -m "ci: results for $GITHUB_SHA")
-          git push origin "$report:$ref"
+          node --input-type=module <<'JS'
+          import {createHash} from 'node:crypto';
+          import {createCompat} from './src/compat/runtime.js';
+          import {buildGuest} from './scripts/build-compat.mjs';
+          import './src/plugin-host.js';
+          const compat=createCompat((await buildGuest()).outputFiles[0].text);
+          const expected=[{"name":"QQ音乐","url":"https://proxy.gitwarp.top/https://raw.githubusercontent.com/hebijunge/musicfree-plugins/master/plugins/qq-source.plugin.js","version":"1.9.67","sha256":"836833b5df7ee5d6046ac44dcaff18e53aa42ec6884324b7b6f3e3d2cae0a6b7"},{"name":"酷我音乐","url":"https://proxy.gitwarp.top/https://raw.githubusercontent.com/hebijunge/musicfree-plugins/master/plugins/kuwo-source.plugin.js","version":"1.9.53","sha256":"25a0481a26bd89bdaccbfbf1cbe0bbbcd764a05e7c9ae797083bcfffb28195e0"},{"name":"酷狗音乐","url":"https://proxy.gitwarp.top/https://raw.githubusercontent.com/hebijunge/musicfree-plugins/master/plugins/kugou-source.plugin.js","version":"1.9.66","sha256":"5a00b05668622a38464f327fc621b1f5af2e481432a7c694a0b1222342bc7687"},{"name":"咪咕音乐","url":"https://proxy.gitwarp.top/https://raw.githubusercontent.com/hebijunge/musicfree-plugins/master/plugins/migu-source.plugin.js","version":"1.9.43","sha256":"108819367e6fe02049ede52fa3b585c044c85f5e67515aa3eafdeaa520f0700c"},{"name":"网易云音乐","url":"https://proxy.gitwarp.top/https://raw.githubusercontent.com/hebijunge/musicfree-plugins/master/plugins/netease-source.plugin.js","version":"1.9.75","sha256":"e6694c97d2f465d9488f3989578021db508b670c7413a04398672f0fd15cc62a"},{"name":"汽水音乐","url":"https://proxy.gitwarp.top/https://raw.githubusercontent.com/hebijunge/musicfree-plugins/master/plugins/qishui-source.plugin.js","version":"1.9.82","sha256":"c29e3a8cbe7fb5210d29262437293036338bef00ac0e3b7068994cefb8bd5fd9"},{"name":"B站","url":"https://proxy.gitwarp.top/https://raw.githubusercontent.com/hebijunge/musicfree-plugins/master/plugins/bilibili-source.plugin.js","version":"1.1.16","sha256":"ed752156c4cd419fdecf7e201f2b739c497847bb82ec983e8bce79afb420cc3a"}];
+          let failures=0;
+          const raw=await Promise.all(expected.map(async entry=>{
+            const hosts=[entry.url,entry.url.slice('https://proxy.gitwarp.top/'.length)];
+            const checks=[];
+            for(const url of hosts) {
+              try {
+                const resp=await fetch(url,{signal:AbortSignal.timeout(16000),redirect:"error"});
+                if(!resp.ok) {checks.push('HTTP '+resp.status);continue}
+                const bytes=Buffer.from(await resp.arrayBuffer());
+                const sha=createHash('sha256').update(bytes).digest('hex');
+                if(sha!==entry.sha256){ checks.push('hash mismatch '+bytes.length);continue }
+                return {bytes,origin:new URL(url).hostname,checks};
+              }catch{checks.push('unavailable')}
+            }
+            return {checks};
+          }));
+          for(const [idx,entry] of expected.entries()){
+            const {bytes,origin,checks}=raw[idx];
+            let report=entry.name+' '+checks.join(' ')+' '+(origin||'');
+            try {
+              if(!bytes)throw Error('missing matching bytes');
+              const result=[];
+              for(const platform of [1103,1101]){
+                const meta=globalThis.QuietMusicHost.validateManifest(await compat.inspect(bytes.toString('utf8'),platform));
+                if(meta.format!=='musicfree')throw Error('unexpected format');
+                result.push([platform,meta.name,meta.versionName,meta.id,meta.methods.length].join('/'));
+              }
+              report+=' OK '+result.join(' ');
+            }catch(e){failures++;report+=' FAILED '+String(e.message).slice(0,75)}
+            console.log('::notice::'+report.replace(/[\r\n%]/g,' '));
+          }
+          if(failures)process.exitCode=1;
+          JS
