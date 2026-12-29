@@ -17,9 +17,6 @@ jobs:
           node-version: '26.15.1'
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit
-      - name: Measure per-stage elapsed time with a bounded diagnostic budget
-        run: |
-          sed -i 's/let cpu = 1500/let cpu = 3200/;s/Math.min(cpu, 900)/Math.min(cpu, 2750)/;s/cpu -= Date.now() - start;/globalThis.stageTimes.push(Date.now()-start); cpu -= Date.now() - start;/' src/compat/sandbox.js
       - name: Read metadata inside the existing isolated guest without a request handler
         run: |
           node --input-type=module <<'JS'
@@ -46,7 +43,6 @@ jobs:
             return {checks};
           }));
           for(const [idx,entry] of [...expected,expected[0]].entries()){
-            globalThis.stageTimes=[];
             const {bytes,origin,checks}=raw[idx%expected.length];
             let report=entry.name+' '+checks.join(' ')+' '+(origin||'');
             try {
@@ -54,12 +50,12 @@ jobs:
               const result=[];
               for(const platform of [1103,1101]){
                 const meta=globalThis.QuietMusicHost.validateManifest(await compat.inspect(bytes.toString('utf8'),platform));
-                if(meta.format!=='musicfree')throw Error('unexpected format');
+                if(meta.format!=='musicfree'||meta.versionName!==entry.version)throw Error('unexpected format');
                 result.push([platform,meta.name,meta.versionName,meta.id,meta.methods.length].join('/'));
               }
-              report+=' OK '+result.join(' ');
+              report+=' OK '+bytes.length+' '+result.join(' ');
             }catch(e){failures++;report+=' FAILED '+String(e.message).slice(0,75)}
-            console.log('::notice::'+globalThis.stageTimes.join(',')+' '+report.replace(/[\r\n%]/g,' '));
+            console.log('::notice::'+report.replace(/[\r\n%]/g,' '));
           }
           if(failures)process.exitCode=1;
           JS

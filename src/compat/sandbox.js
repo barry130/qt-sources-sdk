@@ -51,7 +51,10 @@ async function runVM(module, guest, source, input, request) {
   runtime.setMemoryLimit(32 * 1024 * 1024);
   runtime.setMaxStackSize(512 * 1024);
   const deadline = Date.now() + (request ? 8000 : 3500);
-  let cpu = 1500;
+  // Large MusicFree bundles can spend over 900 ms initializing a cold VM.
+  // Only the initial evaluation gets a longer slice, charged to this call.
+  const bundled = source.length >= 128 * 1024;
+  let cpu = bundled ? 2400 : 1500;
   let slice = 0;
   let stopped = false;
   runtime.setInterruptHandler(() => stopped || Date.now() >= slice || Date.now() >= deadline);
@@ -73,10 +76,10 @@ async function runVM(module, guest, source, input, request) {
     if (reason) reject(new Error(reason));
     else settle(result);
   };
-  function step(code) {
+  function step(code, sliceLimit = 900) {
     if (stopped) return;
     const start = Date.now();
-    slice = start + Math.min(cpu, 900);
+    slice = start + Math.min(cpu, sliceLimit);
     try {
       if (code !== undefined) {
         const run = vm.evalCode(code, "plugin.js", { type: "global" });
@@ -160,7 +163,7 @@ async function runVM(module, guest, source, input, request) {
     watchdog = setTimeout(() => stop("插件执行超时"), Math.max(1, deadline - Date.now()));
     step(guest);
     if (!stopped) step("__prepare(JSON.parse(" + JSON.stringify(JSON.stringify(input)) + ")," + JSON.stringify(source) + ");");
-    if (!stopped) step("(function(){\n" + source + "\n}).call(globalThis);\n__run();");
+    if (!stopped) step("(function(){\n" + source + "\n}).call(globalThis);\n__run();", bundled ? 2000 : 900);
     return await task;
   } finally {
     stopped = true;
