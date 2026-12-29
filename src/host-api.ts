@@ -99,7 +99,9 @@ export interface LineDescriptor {
   id: string;
   name: string;
   qualities: string[];
-  kind?: "native" | "official" | "http";
+  kind?: "native" | "official" | "http" | "lx" | "musicfree";
+  targetPlatform?: string;
+  lxSource?: string;
   systems?: PluginSystem[];
   requiresLogin?: boolean;
   borrow?: boolean;
@@ -183,7 +185,16 @@ export interface OfficialPlugin extends PluginIdentity {
   sheetHosts?: string[];
 }
 
-export type PluginManifest = HttpPlugin | OfficialPlugin;
+export interface ExternalPlugin extends PluginIdentity {
+  format: "lx" | "musicfree";
+  permissions: ["network"];
+  lines: LineDescriptor[];
+  features: Partial<Record<DataCapability, boolean>>;
+  data?: Record<string, boolean>;
+  methods?: string[];
+}
+
+export type PluginManifest = HttpPlugin | OfficialPlugin | ExternalPlugin;
 export interface PluginCatalog {
   schema: 4;
   hostApiVersion: 2;
