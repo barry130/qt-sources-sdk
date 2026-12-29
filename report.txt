@@ -1,9 +1,9 @@
-c388ed4d558a0eee05ba4754bacf4c0a5ba0ec93 success 52321472687
+ae426ac8a313a453912bb933d4f8975d1983fd6e success 52435794330
 == step-1.log
 npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
 npm warn deprecated crypto-js@4.2.0: Active development of CryptoJS has been discontinued. This library is no longer maintained.
 
-added 62 packages in 861ms
+added 62 packages in 1s
 
 36 packages are looking for funding
   run `npm fund` for details
@@ -17,7 +17,7 @@ added 62 packages in 861ms
 > qt-sources-sdk@2.0.0 check
 > node scripts/plugin-check.mjs examples/radio.qtplugin
 
-demo.radio 1.0.0 1 条线路
+http demo.radio 1.0.0 1 条线路
 请求域名 music.example.org
 == step-4.log
 
@@ -30,31 +30,31 @@ found 0 vulnerabilities
 > qt-sources-sdk@2.0.0 test
 > node --test tests/*.test.mjs
 
-✔ LX lines extend the matching platform and obey order, guest permissions and switches (583.086356ms)
-✔ MusicFree search, custom fields, lookup, lyrics, legacy playlist and chart reach host routes (522.955107ms)
-✔ sealed CLI output decodes only with its own key and never overwrites a previous delivery (80.721162ms)
-✔ isolated guests get no host APIs and cannot contact private targets or use preview as a network proxy (1329.698913ms)
+✔ LX lines extend the matching platform and obey order, guest permissions and switches (746.310025ms)
+✔ MusicFree search, custom fields, lookup, lyrics, legacy playlist and chart reach host routes (671.457333ms)
+✔ sealed CLI output decodes only with its own key and never overwrites a previous delivery (1374.433973ms)
+✔ isolated guests get no host APIs and cannot contact private targets or use preview as a network proxy (1453.38173ms)
 QuickJS guest 532583 bytes, runtime 1879125 bytes
-✔ packaged browser VM works without Node and without browser networking (352.034629ms)
-✔ policies are applied before dispatch, including disabled origin, aggregate and late results (5.198774ms)
-✔ signed old and new login lines use native tiers and never claim an alias as extra quality (3.355297ms)
-✔ priorities and disabled lines honor quality, download, credentials and account invalidation (2.089985ms)
-✔ one match per target, no nested routing, preview and actual attempts agree (1.194068ms)
-✔ cross-platform attempts skip disallowed lines and conflicting recordings (2.958974ms)
-✔ original, quality, strict and custom strategies (2.637657ms)
-✔ single flight, revocation and live status do not share stale audio (3.594335ms)
-✔ aggregates respect priority, data controls and disabled sources (1.394099ms)
-✔ declarative requests only see declared fields, map query and POST, never load code (2.242844ms)
-✔ reject unsupported permissions, malformed manifests, unsafe endpoint templates and object keys (0.942165ms)
-✔ manual search and saved track use only the permitted recording and route (1.24358ms)
-✔ unrelated login updates do not invalidate active playback and network failures stay transient (4.749592ms)
-✔ an empty custom list, an omitted list and disabled plugins are distinct (1.426399ms)
-✔ route options deduplicate tiers and saved choices respect exclusions and strict quality (1.348924ms)
-✔ JavaScriptCore without URL keeps HTTPS hosts fixed (3.06136ms)
-✔ self-tests verify the installed factory without initializing disabled plugins (0.748012ms)
-✔ route sync exports only public fields and merges local-only entries without changing their positions (1.889435ms)
-✔ playback and metadata credentials invalidate only their own in-flight work (3.337311ms)
-✔ logout and account changes win over a delayed write even during initial load (1.592453ms)
+✔ packaged browser VM works without Node and without browser networking (446.659847ms)
+✔ policies are applied before dispatch, including disabled origin, aggregate and late results (6.173603ms)
+✔ signed old and new login lines use native tiers and never claim an alias as extra quality (3.55656ms)
+✔ priorities and disabled lines honor quality, download, credentials and account invalidation (3.451089ms)
+✔ one match per target, no nested routing, preview and actual attempts agree (1.296137ms)
+✔ cross-platform attempts skip disallowed lines and conflicting recordings (2.979739ms)
+✔ original, quality, strict and custom strategies (2.641624ms)
+✔ single flight, revocation and live status do not share stale audio (4.316408ms)
+✔ aggregates respect priority, data controls and disabled sources (1.746815ms)
+✔ declarative requests only see declared fields, map query and POST, never load code (3.286614ms)
+✔ reject unsupported permissions, malformed manifests, unsafe endpoint templates and object keys (1.016773ms)
+✔ manual search and saved track use only the permitted recording and route (1.528584ms)
+✔ unrelated login updates do not invalidate active playback and network failures stay transient (4.672493ms)
+✔ an empty custom list, an omitted list and disabled plugins are distinct (1.512975ms)
+✔ route options deduplicate tiers and saved choices respect exclusions and strict quality (2.142885ms)
+✔ JavaScriptCore without URL keeps HTTPS hosts fixed (4.223425ms)
+✔ self-tests verify the installed factory without initializing disabled plugins (1.037729ms)
+✔ route sync exports only public fields and merges local-only entries without changing their positions (2.58493ms)
+✔ playback and metadata credentials invalidate only their own in-flight work (4.879856ms)
+✔ logout and account changes win over a delayed write even during initial load (2.139118ms)
 ℹ tests 24
 ℹ suites 0
 ℹ pass 24
@@ -62,4 +62,4 @@ QuickJS guest 532583 bytes, runtime 1879125 bytes
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 3005.459706
+ℹ duration_ms 4866.687374
