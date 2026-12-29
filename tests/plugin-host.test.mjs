@@ -54,10 +54,13 @@ function mock(routes = {}, overrides = {}) {
             if (overrides.resolve) return overrides.resolve(id, lineId, track, quality);
             return "https://media.example.org/" + id;
           },
-          probe: (_url, _track, quality) => ({
-            ok: true, total: 7000000, audioEvidence: true, durationSec: 210,
-            quality, confirmed: true, ...overrides.probe,
-          }),
+          probe(url, _track, quality) {
+            overrides.onProbe?.(url);
+            return {
+              ok: true, total: 7000000, audioEvidence: true, durationSec: 210,
+              quality, confirmed: true, ...overrides.probe,
+            };
+          },
         };
       },
     }),
@@ -78,6 +81,72 @@ test("policies are applied before dispatch, including disabled origin, aggregate
   await assert.rejects(play());
   assert.deepEqual((await invoke("searchAll", { sources: [] })).batches, []);
   assert.equal(calls.length, 2);
+});
+
+const neteaseLine = { ...account, id: "official:wyy" };
+
+async function neteaseHost(overrides) {
+  const lines = [neteaseLine, main];
+  const host = mock({ wyy: { fallback: [] } }, { lines, manifestLines: lines, ...overrides });
+  await host.invoke("setAuth", { source: "wyy", scope: "play", cookie: "demo" });
+  return host;
+}
+
+test("NetEase probes and returns the same HTTPS URL, retaining signed parameters and quality", async () => {
+  for (const [raw, expected] of [
+    ["http://m801.music.126.net:80/x%2Fy?q=a+b%2B", "https://m801.music.126.net/x%2Fy?q=a+b%2B"],
+    ["https://m801.music.126.net/a", "https://m801.music.126.net/a"],
+    ["http://music.126.net.example.org/a", "http://music.126.net.example.org/a"],
+    ["http://media.example.org/a", "http://media.example.org/a"],
+  ]) {
+    let probed;
+    const host = await neteaseHost({ resolve: () => raw, onProbe: url => { probed = url; } });
+    const hit = await host.play();
+    assert.equal(hit.url, expected);
+    assert.equal(probed, expected);
+    assert.equal(hit.line.id, neteaseLine.id);
+    assert.equal(hit.actualQuality, "320");
+  }
+});
+
+test("a slow official lookup and CDN probe share the longer but bounded first-line budget", async t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
+  const host = await neteaseHost({
+    resolve() {
+      t.mock.timers.tick(3200);
+      return "https://m801.music.126.net/track";
+    },
+    onProbe() { t.mock.timers.tick(1800); },
+  });
+  const result = await host.play();
+  assert.equal(result.line.id, neteaseLine.id);
+  assert.equal(host.calls.filter(call => call[0] === "wyy").length, 1);
+});
+
+test("NetEase retries one lost connection but never retries a certificate or rights failure", async () => {
+  let attempts = 0;
+  const host = await neteaseHost({ resolve() {
+    if (++attempts === 1) throw new Error("音源连接失败，请检查网络或代理设置");
+    return "https://m801.music.126.net/full";
+  } });
+  assert.equal((await host.play()).line.id, neteaseLine.id);
+  assert.equal(attempts, 2);
+  for (const reason of ["TLS 证书验证失败", "官方取链 code=403", "官方取链：试听片段"]) {
+    const denied = await neteaseHost({ resolve() { throw new Error(reason); } });
+    await assert.rejects(denied.play({ strictQuality: true, preferred: { ...ref("wyy", neteaseLine.id), strict: true } }),
+      /取链：(TLS 证书验证失败|官方取链 code=403|试听片段)/);
+    assert.equal(denied.calls.filter(call => call[0] === "wyy").length, 1);
+  }
+});
+
+test("NetEase media rejection cannot poison the URL cache or expose a signed URL", async () => {
+  const host = await neteaseHost({
+    resolve: () => "https://m801.music.126.net/secret-file",
+    probe: { status: 403, ok: true },
+  });
+  const preferred = { ...ref("wyy", neteaseLine.id), strict: true };
+  await assert.rejects(host.play({ preferred }), error =>
+    error.message.includes("音频预检：HTTP 403") && !error.message.includes("secret-file"));
 });
 
 test("signed old and new login lines use native tiers and never claim an alias as extra quality", async () => {
