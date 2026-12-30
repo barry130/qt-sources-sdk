@@ -59,6 +59,19 @@ node scripts/plugin-check.mjs release.qtplugin --key-file unlock.txt
 
 每次加密使用 AES-256-GCM、随机 256 位密钥和独立 nonce。工具拒绝覆盖已有文件。仅发布 `release.qtplugin`，通过独立渠道交付 `unlock.txt` 中的 `qt1_` 解锁码。请将码文件留在发行目录和版本库之外。用户解锁后可预览，设备保存密文，锁定或重启后需要重新解锁。运行设备持有解锁码时可以访问明文。加密插件沿用原格式的权限与运行限制，官方身份仍需通过签名校验。
 
+## 核验官方加密插件
+
+官方发行流程将带有 Ed25519 签名的完整脚本封装为 `QTENC1`。公开的 `plugins.json` 记录平台、版本、权限、系统、文件地址和密文摘要等信息，附带发行方对每项记录的签名。历史签名文件仍可按原格式加载。
+
+在 SDK 目录中运行以下命令。第一条使用配套的官方目录核对密文，无需解锁码。第二条使用独立交付的解锁码，在内存中解密并检查内层签名与清单。两条命令均只校验文件。
+
+```sh
+node scripts/plugin-check.mjs quietmusic.wyy.qtplugin --catalog plugins.json
+node scripts/plugin-check.mjs quietmusic.wyy.qtplugin --key-file ../keys/wyy.unlock
+```
+
+解锁码与具体文件配套。更新出现新摘要时，须使用新文件对应的解锁码。第三方作者工具仅接受上文列出的 HTTP、LX 和 MusicFree 文件。
+
 ## 声明式数据和播放线路
 
 `data.search` 的 `path` 指到结果数组，`fields` 把 id、name、singer、album、picUrl、interval（秒）、musicId、version、isrc 映射到各行字段。至少提供 id 和 name。歌词 `lyric` 可返回一个字符串或包含 lyric、translation、wordByWord、romanization 的对象。封面 `cover` 返回 URL 或含 url 的对象。只提供部分数据能力的插件可以设置空线路列表。
