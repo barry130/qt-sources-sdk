@@ -10,7 +10,7 @@ export const digest = input => createHash("sha256").update(input).digest("hex");
 
 const fields = ["id", "name", "platform", "format", "apiVersion", "versionCode",
   "versionName", "systems", "permissions", "notes"];
-const receiptFields = [...fields, "file", "url", "size", "sha256", "revision", "seal", "keyId"];
+const receiptFields = [...fields, "file", "url", "size", "sha256", "revision", "seal", "keyId", "recipient", "grant"];
 
 export function publicMetadata(manifest) {
   return Object.fromEntries(fields.filter(field => Object.hasOwn(manifest, field)).map(field => [field, manifest[field]]));
@@ -34,13 +34,21 @@ function validSignature(data, signature, publicKey) {
   return verify(null, Buffer.from(data), key, bytes);
 }
 
+// Receipts issued before automatic authorization have neither envelope field.
+function validGrant(entry) {
+  if (!Object.hasOwn(entry, "grant") && !Object.hasOwn(entry, "recipient")) return true;
+  return typeof entry.recipient === "string" && /^[a-f0-9]{64}$/.test(entry.recipient) &&
+    typeof entry.grant === "string" && /^[a-zA-Z0-9+/]{342}==$/.test(entry.grant) &&
+    Buffer.from(entry.grant, "base64").toString("base64") === entry.grant;
+}
+
 export function verifyReceipt(entry, publicKey = officialKey) {
   if (entry?.seal !== seal || entry.format !== "script" || entry.apiVersion !== 2 ||
       !/^[a-z][a-z0-9_-]{0,31}$/.test(entry.platform) || entry.id !== "quietmusic." + entry.platform ||
       entry.file !== entry.id + ".qtplugin" || !Number.isSafeInteger(entry.versionCode) || entry.versionCode <= 0 ||
       !Number.isSafeInteger(entry.size) || entry.size <= 0 || entry.size > maxFileBytes ||
       !/^[a-f0-9]{64}$/.test(entry.sha256) || !/^[a-f0-9]{64}$/.test(entry.revision) ||
-      !/^[a-f0-9]{32}$/.test(entry.keyId) ||
+      !/^[a-f0-9]{32}$/.test(entry.keyId) || !validGrant(entry) ||
       Object.keys(entry).some(key => !["receipt", "proof"].includes(key) && !receiptFields.includes(key)) ||
       entry.proof !== receiptBody(entry) ||
       !validSignature(receiptText(entry.proof), entry.receipt, publicKey)) {

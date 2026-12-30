@@ -24,7 +24,9 @@ npm test
 
 用 `node scripts/plugin-encrypt.mjs source.js release.qtplugin unlock.txt` 生成两个独立文件。单独保管解锁码，用 `node scripts/plugin-check.mjs release.qtplugin --key-file unlock.txt` 验证交付文件。
 
-核对官方加密文件时，先用 `node scripts/plugin-check.mjs quietmusic.wyy.qtplugin --catalog plugins.json` 验证目录签名、文件大小和密文摘要。收到对应的解锁码后，改用 `--key-file ../keys/wyy.unlock` 校验内层官方签名和清单。两种检查都不会执行官方脚本。
+在 SDK 目录运行 `node scripts/plugin-check.mjs quietmusic.wyy.qtplugin --catalog plugins.json`，即可核对官方目录签名、授权信封字段、文件大小和密文摘要。此操作离线完成，脚本保持密封。掌握单文件维护码的发行人员可用 `--key-file ../keys/wyy.unlock` 复验内层签名和清单。
+
+支持自动授权的客户端从轻听官方目录安装或更新时，由宿主与授权服务完成单文件密钥交换。宿主只在通过内层验签后加载插件，并可借助系统安全存储离线恢复。第三方加密文件和手动导入的密文使用作者提供的解锁码。详见[插件架构](docs/PLUGIN-ARCHITECTURE.md)。
 
 编辑宿主后在同级检出桌面和移动仓库，执行 `npm run sync` 更新宿主、兼容运行时和许可文件，`npm run sync -- --check` 检查一致性。统一维护 SDK 中的原始 JS。数据模型和作者文档由构建仓的 `pnpm sync:sdk` 和 `pnpm check:sdk` 保持一致。
 

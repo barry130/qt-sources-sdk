@@ -15,15 +15,33 @@ const body = "/*__QT_PLUGIN__" + JSON.stringify({ ...meta, lines: [{ id: "demo:p
   "*/\nthrow new Error('verification must never run this script');\n";
 const signed = body + "/*__QT_SIGN__" + JSON.stringify({ alg: "ed25519", sig: signature(body) }) + "*/\n";
 
-function receipt(bytes) {
+function receipt(bytes, envelope = {}) {
   const entry = {
     ...meta, file: meta.id + ".qtplugin", url: "https://example.org/demo.qtplugin", size: bytes.length,
-    sha256: digest(bytes), revision: digest(body), seal: "QTENC1", keyId: "a".repeat(32),
+    sha256: digest(bytes), revision: digest(body), seal: "QTENC1", keyId: "a".repeat(32), ...envelope,
   };
   entry.proof = receiptBody(entry);
   entry.receipt = signature(receiptText(entry.proof));
   return entry;
 }
+
+test("the recipient and sealed file grant must be signed together or both absent on legacy files", () => {
+  const payload = randomBytes(70);
+  const bytes = Buffer.from("QTENC1." + payload.toString("base64url"));
+  const recipient = digest("test recipient");
+  const grant = randomBytes(256).toString("base64");
+  const entry = receipt(bytes, { recipient, grant });
+  assert.deepEqual(verifyArtifact(bytes, entry, issuer), payload);
+  for (const invalid of [
+    receipt(bytes, { recipient }), receipt(bytes, { grant }),
+    receipt(bytes, { recipient, grant: "A".repeat(344) }),
+    receipt(bytes, { recipient: "invalid", grant }),
+    { ...entry, grant: randomBytes(256).toString("base64") },
+    { ...entry, recipient: digest("other") },
+  ]) {
+    assert.throws(() => verifyArtifact(bytes, invalid, issuer), /签名/);
+  }
+});
 
 test("the SDK independently verifies public receipts and the signed script inside QTENC1", () => {
   const key = randomBytes(32);
