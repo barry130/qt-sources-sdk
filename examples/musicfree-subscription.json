@@ -1,0 +1,9 @@
+{
+  "plugins": [
+    {
+      "name": "示例电台",
+      "url": "https://music.example.org/plugins/musicfree-radio.js",
+      "version": "1.0.0"
+    }
+  ]
+}

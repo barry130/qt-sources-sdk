@@ -1,0 +1,72 @@
+{
+  "apiVersion": 2,
+  "id": "demo.radio",
+  "platform": "radio",
+  "format": "http",
+  "name": "示例电台",
+  "short": "示例",
+  "author": "示例作者",
+  "color": "#557da6",
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "systems": [
+    1101,
+    1102,
+    1103,
+    1104,
+    1105,
+    1106
+  ],
+  "permissions": [
+    "network"
+  ],
+  "domains": [
+    "music.example.org"
+  ],
+  "data": {
+    "search": {
+      "url": "https://music.example.org/search?q={keyword}&page={page}&size={size}",
+      "path": "results",
+      "fields": {
+        "id": "key",
+        "name": "title",
+        "singer": "artist",
+        "interval": "seconds",
+        "picUrl": "cover"
+      }
+    },
+    "lyric": {
+      "url": "https://music.example.org/lyric/{id}",
+      "path": "data"
+    },
+    "cover": {
+      "url": "https://music.example.org/art/{id}",
+      "path": "url"
+    }
+  },
+  "lines": [
+    {
+      "id": "main",
+      "name": "主线路",
+      "qualities": [
+        "128",
+        "320",
+        "flac"
+      ],
+      "request": {
+        "method": "POST",
+        "url": "https://music.example.org/play",
+        "body": {
+          "song": "{id}",
+          "level": "{quality}"
+        },
+        "qualityMap": {
+          "128": "low",
+          "320": "high",
+          "flac": "lossless"
+        },
+        "path": "data.url"
+      }
+    }
+  ]
+}

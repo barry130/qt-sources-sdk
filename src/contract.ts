@@ -8,48 +8,33 @@
  * 作者包会在新契约下编不过。
  * ═══════════════════════════════════════════════════════════════════════════
  */
-/**
- * 音源访问层契约（插件化方案 v3 · 全量版）
- *
- * 本目录是「共享音源脚本包」在 qt-pc 内的落位（未来抽出为 packages/music-sources，
- * 供 qt-uniappx 以 uts 编译直接复用同一份源码）。规则（方案 v3）：
- * - 这里只放"调第三方源"的逻辑：编排、请求参数拼装、响应解析、回退；
- * - 不写任何 HTTP 执行实现 —— 由宿主注入 request builtin
- *   （PC：invoke → Rust reqwest；uniappx 未来：包装 http.ts directRequest）；
- * - 加密模块以"原样文件"搬入本包（kg-md5 / kw-des / kw 鉴权）。
- *
- * 本文件是两端"方法名/模型/出入参完全一致"的唯一真源：
- * uniappx 接入时直接 import 本文件，禁止两端各写一份。
- */
-
-/**
- * 在线音源 id —— **开放字符串，宿主不内置任何枚举**（2026-10 音源包全开放）。
- *
- * 清单的唯一真源是包侧注册表 `registry.ts` 的 `SOURCES`：新增/下线一个在线音源
- * 只改那个文件并重发 meta 包，两端宿主经 `__qtEntries.sourceRegistry()` 动态读取，
- * 不做任何 id 白名单校验（宿主只把它当不透明字符串透传）。
- *
- * 唯一保留值 = `local`（本地曲目）：它由宿主硬编码实现（不进包、不走网络取链），
- * 见 {@link LOCAL_SOURCE}。历史实现把 wyy/qq/kw/kg 写成封闭联合类型，导致
- * 「音源包里声明了新平台、宿主却不认」——该封闭枚举已删除。
- */
+/** 公共音乐数据类型。在线平台标识来自已安装插件，只有 local 由宿主处理。 */
 export type Source = string;
-
-/**
- * 本地曲目保留 id（**宿主硬编码，不是音源包声明项**）。
- *
- * 语义：曲目 id 是音频文件绝对路径，取链/搜索/歌词一律由宿主本地实现处理，
- * 音源包注册表里不会、也不该出现这个 id。
- */
 export const LOCAL_SOURCE = "local";
+export type Quality = string;
+
+/** Playback evidence is account/quality scoped and expires; never persist on a song. */
+export interface SourceAvailability {
+  state: "unknown" | "playable" | "preview" | "auth-required" | "unavailable";
+  checkedAt: number;
+  expiresAt: number;
+  requestedSource: Source;
+  actualSource: Source;
+  quality: Quality;
+  actualQuality: Quality;
+  reason: string;
+}
 
 /**
- * 音质档位 id —— 同样开放字符串。
- *
- * 档位清单的唯一真源是包侧注册表 `QUALITIES`；新增一档（如 "hires"）只需在包里
- * 声明、并让包内线路的 `qualities` / `qualityMap` 覆盖它，宿主侧不再过滤。
+ * 官方登录线路的原生音质。id 和 name 沿用平台定义，例如网易云的
+ * exhigh（极高）和 lossless（无损）。通用档名由 officialAliases 单独映射。
+ * min 是最低会员等级提示，具体可用性以账号授权和曲目实测为准。
  */
-export type Quality = string;
+export interface OfficialQuality {
+  id: Quality;
+  name: string;
+  min: "none" | "vip" | "svip";
+}
 
 /** 曲目：qt-pc Track / qt-uniappx Song 的公共超集（两端各写少量字段映射） */
 export interface MusicInfo {
@@ -61,6 +46,38 @@ export interface MusicInfo {
   /** 秒（两端同口径；蓝本字段名 duration） */
   interval: number;
   musicId?: string | null;
+  /** Optional recording identity; absence keeps older records compatible. */
+  version?: string;
+  isrc?: string;
+  /** false for durations inferred from byte size rather than platform metadata. */
+  durationReliable?: boolean;
+}
+
+/** Opaque source-defined choices; hosts render catalogs without platform branches. */
+export type AccountFmSelection = { mode: string; scene?: string };
+export type AccountFmOption = { id: string; name: string; description?: string };
+export interface AccountFmModeOption extends AccountFmOption {
+  defaultScene?: string;
+  sceneLabel?: string;
+  scenes?: AccountFmOption[];
+}
+export type AccountFmOptions = {
+  defaultMode: string;
+  modes: AccountFmModeOption[];
+};
+
+/** Account-scoped platform song supply; unrelated to public playlist recommendations. */
+export interface AccountRecommendationBatch {
+  source: Source;
+  kind: "daily" | "fm";
+  accountId: string;
+  items: MusicInfo[];
+  fetchedAt: number;
+  cursor?: string;
+  expiresAt?: number;
+  exhausted?: boolean;
+  /** Echoed only for an explicitly selected, normalized FM request. */
+  selection?: AccountFmSelection;
 }
 
 /** 歌单（广场卡片；契约模型） */
@@ -76,6 +93,8 @@ export interface ContractPlaylist {
 export interface ContractPlaylistDetail extends ContractPlaylist {
   description: string | null;
   tracks: MusicInfo[];
+  /** Explicit full snapshot evidence; absent/false must not drive destructive sync. */
+  complete?: boolean;
 }
 
 /** 歌单广场分类 */
@@ -211,6 +230,18 @@ export interface SourceRequestOptions {
   body?: string;
   /** 默认 15000ms */
   timeoutMs?: number;
+  /**
+   * 重定向策略（v14）：默认 follow（宿主自动跟随，302 中间跳转对脚本不可见）；
+   * "manual" = 不跟随，3xx 原样返回，Location 在 headers.location。QQ 扫码的
+   * authorize 步骤要从 302 的 Location 里取 code，必须 manual。
+   */
+  redirect?: "follow" | "manual";
+  /**
+   * 响应体编码（v14）：默认 text（宿主尝试 JSON 解析，失败原样字符串）；
+   * "base64" = 响应按原始字节 base64 串返回（不做 JSON 解析）。QQ 扫码的
+   * ptqrshow 返回 PNG 二维码图，文本通道会经 UTF-8 lossy 损坏，必须 base64。
+   */
+  responseEncoding?: "text" | "base64";
 }
 
 export interface SourceResponse {
@@ -231,22 +262,20 @@ export type RequestBuiltin = (
   options?: SourceRequestOptions,
 ) => Promise<SourceResponse>;
 
-// ---------- 取链方案 ----------
-
 /**
- * "script" = 内置脚本包（默认方案：官方接口 + 全部实测第三方线路的聚合链，
- *            音质高→低、每档 ≤5 条、末级跨源，见 actions/play-url.ts）；
- * 其余 id  = drop-in 方案（schemes/ 下的 scheme.ts 自注册，见 registry.ts），
- *            目前仅 "premium"（优选聚合：脚本包每档 5 条上限放不下的剩余
- *            线路——kw=墨澜 → 独家 v6 → 洛雪，kg=酷狗官方占位；音质高→低、
- *            不跨源）。历史插件（world260809/裤佬/溯音/gdstudio/lx-host 插件
- *            群等）已于 2026-09-17 去重并整体并入脚本包，见
- *            schemes/lx-host/ 与《音源全量复测报告》。
- *
- * 原生 Rust Provider 已整体删除（历史存值 "rust" 读取时归一为 "script"），
- * 第三方音源接口只由脚本层承担。
- *
- * 新增歌源 = schemes/ 下写一个 scheme.ts，无需改任何枚举/校验/路由/UI。
+ * 宿主持久化的平台总开关（v1）。与聚合入口的 sources 筛选独立叠加。
+ * enabled=null 保持插件的默认全开；[] 明确全部关闭，绝不能当成未配置。
+ * known 记录用户/宿主已经见过的平台集合；已配置后首次出现的新平台由宿主
+ * 自动加入 enabled（明确全关时保持全关）。未知 id 保留，更新插件后原选择可以恢复。
+ * order 只决定同等候选的优先级，不覆盖曲目身份、音质和线路约束。
  */
+export interface SourcePolicy {
+  version: 1;
+  enabled: string[] | null;
+  order: string[];
+  /** 宿主已见过的平台目录快照；旧策略缺省时由 enabled+order 推导。 */
+  known?: string[];
+}
+
 export type BuiltinSchemeId = "script";
 export type SchemeId = BuiltinSchemeId | (string & {});
